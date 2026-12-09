@@ -2,10 +2,28 @@ using QuadGK
 using Test
 using ForwardDiff
 using BackgroundCosmology
-using BackgroundCosmology: hubble_constant_si, _de_density_ratio
+using BackgroundCosmology: METERS_PER_MPC, hubble_constant_si, _de_density_ratio
 
-@testset "hubble_constant_si" begin
-    @test hubble_constant_si(70.0) ≈ 70.0 * 1000.0 / 3.085677581e22
+@testset "SI conversions use the LAL megaparsec" begin
+    # LALConstants.h: #define LAL_PC_SI 3.085677581491367278913937957796471611e16
+    # 1 Mpc is that parsec times 1e6. The same digits with the exponent shifted are
+    # astrogwb's MPC_IN_METERS, and Float64(LAL_PC_SI) * 1e6 is that literal's Float64.
+    # METERS_PER_MPC used to be the truncation 3.085677581e22, about 1.6e-10 relative
+    # low. Default `≈` (rtol ~ 1e-8) still passes against that truncation, so pin bits.
+    lal_pc_si = 3.085677581491367278913937957796471611e16
+    lal_mpc = lal_pc_si * 1.0e6
+    @test METERS_PER_MPC === lal_mpc
+    @test METERS_PER_MPC === 3.085677581491367278913937957796471611e22
+    @test METERS_PER_MPC != 3.085677581e22
+    @test hubble_constant_si(70.0) === 70.0 * 1000.0 / lal_mpc
+    @test hubble_constant_si(70) isa Float64
+
+    # Already matched LAL; kept here so a later edit cannot drift them quietly.
+    # LAL_C_SI is 299792458 m/s. LAL_YRJUL_SI is the Julian year, 31557600 s.
+    @test BackgroundCosmology.SPEED_OF_LIGHT_KM_S === 299792458.0 / 1000
+    @test BackgroundCosmology.SECONDS_PER_GYR === 31557600.0 * 1.0e9
+    @test BackgroundCosmology._hubble_time_gyr(70.0) ===
+        lal_mpc / (1000 * 70.0) / (31557600.0 * 1.0e9)
 end
 
 @testset "basic cosmology helpers" begin

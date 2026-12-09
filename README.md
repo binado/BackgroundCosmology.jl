@@ -5,7 +5,9 @@
 Flat FLRW background cosmology for gravitational-wave population work, with a
 [Cosmology.jl](https://github.com/JuliaAstro/Cosmology.jl)-style API and **no units**:
 `H0` is in km/s/Mpc, distances in Mpc, times in Gyr. Supports flat ΛCDM, wCDM and w0waCDM
-(no radiation, no curvature).
+(no radiation, no curvature). `hubble_constant_si` and cosmic times convert with the LAL
+megaparsec (`LAL_PC_SI * 1e6`), the same value as astrogwb's `MPC_IN_METERS`. Comoving
+distances are `c / H0` in Mpc, so that conversion cancels.
 
 By default all integrals use fixed-order Gauss–Legendre rules (FastGaussQuadrature), never
 adaptive quadrature, so [ForwardDiff](https://github.com/JuliaDiff/ForwardDiff.jl) duals

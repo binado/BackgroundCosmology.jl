@@ -14,7 +14,7 @@ export AbstractCosmology, FlatLCDM, FlatWCDM, FlatW0WaCDM,
     distance_and_volume_grid,
     integrate
 
-public GaussLegendreRule
+public GaussLegendreRule, METERS_PER_MPC
 
 include("conversion.jl")
 include("model.jl")
