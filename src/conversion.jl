@@ -1,17 +1,26 @@
-"""Speed of light in km/s."""
+"""Speed of light in km/s. Equal to `LAL_C_SI / 1000` (exactly 299792458 m/s)."""
 const SPEED_OF_LIGHT_KM_S = 299792.458
 
-"""1 Mpc in meters (IAU/CODATA convention)."""
-const METERS_PER_MPC = 3.085677581e22
+"""
+    METERS_PER_MPC
 
-"""1 Gyr in seconds (Julian years)."""
+Meters in one megaparsec: the IAU parsec as published by LAL, `LAL_PC_SI * 1e6`
+(`LALConstants.h`). In `Float64` this is the same value as astrogwb's
+`MPC_IN_METERS` and GravitationalWaves.jl `GWParameterConversion.PC_SI * 1e6`.
+
+[`hubble_constant_si`](@ref) and the cosmic-time factor `1/H₀` use this constant.
+Distances in Mpc are `c/H₀`, which is independent of this factor.
+"""
+const METERS_PER_MPC = 3.085677581491367278913937957796471611e16 * 1.0e6
+
+"""1 Gyr in seconds. Equal to `LAL_YRJUL_SI * 1e9` (Julian year, 365.25 days)."""
 const SECONDS_PER_GYR = 365.25 * 24 * 3600 * 1.0e9
 
 """
     hubble_constant_si(H0_km_s_mpc::Real) -> Float64
 
 Hubble constant in s⁻¹ from ``H_0`` in **km/s/Mpc** (same units as the `H0` of every
-[`AbstractCosmology`](@ref)).
+[`AbstractCosmology`](@ref)). The megaparsec is [`METERS_PER_MPC`](@ref).
 """
 function hubble_constant_si(H0_km_s_mpc::Real)
     return Float64(H0_km_s_mpc) * 1000.0 / METERS_PER_MPC
