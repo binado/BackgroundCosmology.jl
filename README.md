@@ -63,6 +63,33 @@ just test            # Pkg.test() on Julia 1.12
 just test-reactant   # opt-in Reactant CPU tests (installs a separate environment)
 ```
 
+### Build the documentation
+
+From the repository root, use Julia 1.12 to build the site and run the examples.
+
+```sh
+julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+julia --project=docs docs/make.jl
+```
+
+Serve `docs/build/1` as the root of a local static site to preview the result.
+
+The Documentation workflow checks the build on pull requests. A push to `main`
+or a version tag matching `v*` can publish the site. You can also run the workflow
+manually on `main`. DocumenterVitepress uses the built-in `GITHUB_TOKEN` to update
+the versioned `gh-pages` branch. The same workflow uploads that entire site tree
+and deploys it to GitHub Pages.
+
+Set **Settings → Pages → Build and deployment → Source** to **GitHub Actions**.
+If the `github-pages` environment restricts deployments, allow the `main` branch
+and the `v*` tag pattern. The site serves development docs at `/dev/` and, after
+the first release build, release docs at `/stable/` and the versioned paths
+under [the project site](https://binado.github.io/BackgroundCosmology.jl/).
+
+GitHub suppresses workflow triggers for tags created using another workflow's
+built-in token. If TagBot creates a tag that way, run the Documentation workflow
+manually on that tag to publish its docs.
+
 ## Choosing the quadrature method
 
 Every integrating function (`comoving_radial_distance` and everything built on it,
