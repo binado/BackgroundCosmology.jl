@@ -6,6 +6,7 @@ const REPO = "github.com/binado/BackgroundCosmology.jl"
 const DEVBRANCH = "main"
 
 makedocs(;
+    root = @__DIR__,
     sitename = "BackgroundCosmology.jl",
     modules = [BackgroundCosmology],
     checkdocs = :public,
@@ -17,10 +18,13 @@ makedocs(;
     format = DocumenterVitepress.MarkdownVitepress(; repo = REPO, devbranch = DEVBRANCH),
 )
 
-DocumenterVitepress.deploydocs(;
-    repo = REPO,
-    target = "build",
-    branch = "gh-pages",
-    devbranch = DEVBRANCH,
-    push_preview = false,
-)
+if get(ENV, "GITHUB_ACTIONS", "") == "true" && !isempty(get(ENV, "GITHUB_TOKEN", ""))
+    DocumenterVitepress.deploydocs(;
+        root = @__DIR__,
+        repo = REPO,
+        target = "build",
+        branch = "gh-pages",
+        devbranch = DEVBRANCH,
+        push_preview = false,
+    )
+end
