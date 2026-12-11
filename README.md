@@ -63,6 +63,23 @@ just test            # Pkg.test() on Julia 1.12
 just test-reactant   # opt-in Reactant CPU tests (installs a separate environment)
 ```
 
+### Build the documentation
+
+From the repository root, use Julia 1.12 to build the site and run the examples.
+
+```sh
+julia --project=docs -e 'using Pkg; Pkg.instantiate()'
+julia --project=docs docs/make.jl
+```
+
+Serve `docs/build/1` as the root of a local static site to preview the result.
+
+GitHub Actions builds the docs on pull requests and publishes development and
+versioned docs from `main` and `v*` tags. To enable publishing, configure a
+[Documenter SSH deploy key](https://documenter.juliadocs.org/stable/man/hosting/#SSH-Deploy-Keys-Walkthrough)
+as the repository secret `DOCUMENTER_KEY`. Once the first deployment creates
+`gh-pages`, set the GitHub Pages source to that branch and the root folder.
+
 ## Choosing the quadrature method
 
 Every integrating function (`comoving_radial_distance` and everything built on it,
