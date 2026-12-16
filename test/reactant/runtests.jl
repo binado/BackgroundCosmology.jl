@@ -5,9 +5,9 @@ using Test
 Reactant.set_default_backend("cpu")
 
 const MODELS = (
-    (H0 = 67.0, Ωm = 0.315),
-    (H0 = 67.0, Ωm = 0.315, w0 = -0.9),
-    (H0 = 67.0, Ωm = 0.315, w0 = -0.9, wa = 0.2),
+    (H0 = 67.0, Ωₘ = 0.315),
+    (H0 = 67.0, Ωₘ = 0.315, w0 = -0.9),
+    (H0 = 67.0, Ωₘ = 0.315, w0 = -0.9, wa = 0.2),
 )
 const QUANTITIES = (
     E, hubble_parameter, comoving_radial_distance, comoving_transverse_distance,

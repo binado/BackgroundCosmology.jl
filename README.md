@@ -26,9 +26,9 @@ Pkg.add(url = "https://github.com/binado/BackgroundCosmology.jl")
 ```julia
 using BackgroundCosmology
 
-c = cosmology(; H0 = 67.0, Ωm = 0.315)             # FlatLCDM; Planck 2018 if no keywords
-c = cosmology(; H0 = 67.0, Ωm = 0.315, w0 = -0.9)  # FlatWCDM
-c = cosmology(; H0 = 67.0, Ωm = 0.315, w0 = -0.9, wa = 0.2)  # FlatW0WaCDM
+c = cosmology(; H0 = 67.0, Ωₘ = 0.315)             # FlatLCDM; Planck 2018 if no keywords
+c = cosmology(; H0 = 67.0, Ωₘ = 0.315, w0 = -0.9)  # FlatWCDM
+c = cosmology(; H0 = 67.0, Ωₘ = 0.315, w0 = -0.9, wa = 0.2)  # FlatW0WaCDM
 
 E(c, 1.0)                        # H(z) / H₀
 luminosity_distance(c, 1.0)          # Mpc
@@ -51,7 +51,7 @@ redshift-population codes such as
 For sampler hyperparameters, build from a `NamedTuple` (extra keys are ignored):
 
 ```julia
-cosmology((H0 = 67.0, Ωm = 0.315, Ξ₀ = 1.2))   # FlatLCDM(67.0, 0.315)
+cosmology((H0 = 67.0, Ωₘ = 0.315, Ξ₀ = 1.2))   # FlatLCDM(67.0, 0.315)
 ```
 
 ## Development

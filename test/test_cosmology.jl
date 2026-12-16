@@ -29,7 +29,7 @@ end
 @testset "basic cosmology helpers" begin
     c = FlatLCDM(67.0, 0.315)
     @test H0(c) == 67.0
-    @test Ωm(c) == 0.315
+    @test Ωₘ(c) == 0.315
 
     @test E(c, 0.0) ≈ 1.0
     @test hubble_parameter(c, 0.0) ≈ 67.0
@@ -75,16 +75,16 @@ end
 
 @testset "cosmology construction" begin
     # Keyword constructor: the type follows the keywords that are given.
-    @test cosmology(; H0 = 67.0, Ωm = 0.315) == FlatLCDM(67.0, 0.315)
-    @test cosmology(; H0 = 67.0, Ωm = 0.315, w0 = -0.9) == FlatWCDM(67.0, 0.315, -0.9)
-    @test cosmology(; H0 = 67.0, Ωm = 0.315, w0 = -0.9, wa = 0.2) ==
+    @test cosmology(; H0 = 67.0, Ωₘ = 0.315) == FlatLCDM(67.0, 0.315)
+    @test cosmology(; H0 = 67.0, Ωₘ = 0.315, w0 = -0.9) == FlatWCDM(67.0, 0.315, -0.9)
+    @test cosmology(; H0 = 67.0, Ωₘ = 0.315, w0 = -0.9, wa = 0.2) ==
         FlatW0WaCDM(67.0, 0.315, -0.9, 0.2)
     @test_throws ArgumentError cosmology(; wa = 0.2)
     @test cosmology() isa FlatLCDM{Float64, Float64}
-    @test @inferred(cosmology(; H0 = 67.0, Ωm = 0.315, w0 = -0.9)) isa FlatWCDM{Float64}
+    @test @inferred(cosmology(; H0 = 67.0, Ωₘ = 0.315, w0 = -0.9)) isa FlatWCDM{Float64}
 
     # NamedTuple builders, used with sampler hyperparameters.
-    h_lcdm = (H0 = 67.0, Ωm = 0.315)
+    h_lcdm = (H0 = 67.0, Ωₘ = 0.315)
     @test cosmology(FlatLCDM, h_lcdm) == FlatLCDM(67.0, 0.315)
     @test FlatLCDM(h_lcdm) == FlatLCDM(67.0, 0.315)
     @test cosmology(h_lcdm) == FlatLCDM(67.0, 0.315)
