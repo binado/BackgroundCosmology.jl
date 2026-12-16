@@ -1,5 +1,5 @@
 # ∫₀^{√a} 2 ds / (s E(1/s² - 1)): the cosmic age in units of 1/H₀, with a = 1/(1+z) and
-# s = √a. The integrand behaves like s²/√Ωm as s → 0 (matter domination), so unlike the
+# s = √a. The integrand behaves like s²/√Ωₘ as s → 0 (matter domination), so unlike the
 # 1/(a E) form in `a` it is smooth at the lower end and a fixed Gauss–Legendre rule
 # converges geometrically.
 function _age_integral(c::AbstractCosmology, z::Number, method)

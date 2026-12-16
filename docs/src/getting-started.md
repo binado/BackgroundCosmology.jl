@@ -21,14 +21,14 @@ Supply `w0` to construct a flat wCDM model or both `w0` and `wa` for flat w₀w�
 ```@example basics
 using BackgroundCosmology
 
-c = cosmology(; H0 = 67.0, Ωm = 0.315, w0 = -0.9, wa = 0.2)
+c = cosmology(; H0 = 67.0, Ωₘ = 0.315, w0 = -0.9, wa = 0.2)
 z = 1.0
 
 (; luminosity_distance_mpc = luminosity_distance(c, z),
    lookback_time_gyr = lookback_time(c, z))
 ```
 
-You can also call `cosmology((H0 = 67.0, Ωm = 0.315))` with a named tuple.
+You can also call `cosmology((H0 = 67.0, Ωₘ = 0.315))` with a named tuple.
 Extra keys in the tuple are ignored, which lets you pass a sampler's full set of
 hyperparameters.
 
