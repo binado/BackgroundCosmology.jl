@@ -1,7 +1,6 @@
 module BackgroundCosmology
 
 import CommonSolve: solve
-import DataInterpolations
 using FastGaussQuadrature: gausslegendre
 
 export AbstractCosmology, FlatLCDM, FlatWCDM, FlatW0WaCDM,
@@ -17,7 +16,7 @@ export AbstractCosmology, FlatLCDM, FlatWCDM, FlatW0WaCDM,
     distance_and_volume_grid,
     integrate
 
-public GaussLegendreRule, METERS_PER_MPC, hermite_interpolator
+public GaussLegendreRule, METERS_PER_MPC, interpolant
 
 include("conversion.jl")
 include("model.jl")

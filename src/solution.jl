@@ -1,38 +1,81 @@
 """
-    BackgroundSolver(; integrator = GaussLegendreRule(4), interpolator = hermite_interpolator)
+    interpolant(method, z, y, dydx) -> itp
+
+Build the interpolant used by [`BackgroundSolver`](@ref) for one cumulative integral.
+`method` is the `interpolator` passed to `BackgroundSolver`; dispatch on its type to add
+support for an interpolation package or your own scheme. The arguments are:
+
+- `z`: the strictly increasing nodes, starting at `z = 0` (if the grid starts above zero,
+  the origin is prepended with value `0` and slope `1`) and with at least two entries.
+- `y`: the tabulated integral at the nodes.
+- `dydx`: its exact derivative at the nodes, `1/E(z)` for the distance integral and
+  `1/((1 + z) E(z))` for the lookback integral. Slope-free schemes may ignore it.
+
+Return a callable `itp(z::Real)`. It is only evaluated on `[0, last(z)]`; the solution
+checks the range itself, so `itp` need not extrapolate. It must accept and return
+ForwardDiff dual numbers in `z`, `y` and `dydx` for gradients to propagate.
+
+Loading [DataInterpolations.jl](https://github.com/SciML/DataInterpolations.jl) activates
+methods for `CubicHermiteSpline` (uses `dydx`; recommended), `PCHIPInterpolation`,
+`CubicSpline`, `QuadraticSpline` and `LinearInterpolation`, passed as types, e.g.
+`BackgroundSolver(interpolator = CubicHermiteSpline)`. `PCHIPInterpolation` and
+`CubicSpline` need at least three nodes, counting the prepended origin.
+
+```julia
+struct Linear end
+function BackgroundCosmology.interpolant(::Linear, z, y, dydx)
+    return x -> begin
+        i = clamp(searchsortedlast(z, x), 1, length(z) - 1)
+        t = (x - z[i]) / (z[i + 1] - z[i])
+        (1 - t) * y[i] + t * y[i + 1]
+    end
+end
+```
+"""
+function interpolant(method, z, y, dydx)
+    throw(
+        ArgumentError(
+            "no `BackgroundCosmology.interpolant` method for interpolator $(repr(method)). " *
+                "Load DataInterpolations.jl (`using DataInterpolations`) and pass one of its " *
+                "types, e.g. `BackgroundSolver(interpolator = CubicHermiteSpline)` " *
+                "(also PCHIPInterpolation, CubicSpline, QuadraticSpline, LinearInterpolation), " *
+                "or add a method `BackgroundCosmology.interpolant(::MyMethod, z, y, dydx)` " *
+                "that returns a callable `itp(z)`."
+        )
+    )
+end
+
+"""
+    BackgroundSolver(; integrator = GaussLegendreRule(4), interpolator = nothing)
     BackgroundSolver(integrator, interpolator)
 
 Configuration for [`solve`](@ref). The integrator is passed to [`integrate`](@ref)
-for each grid interval. The interpolator reconstructs the dimensionless cumulative
-integrals between nodes.
+for each grid interval.
 
-`interpolator` is a function `(z, y, dydx) -> itp` that receives the nodes `z`, the
-tabulated values `y` and their exact derivatives `dydx` (`1/E` for the distance integral,
-`1/((1+z) E)` for the lookback integral), and returns a callable `itp(z)`. If the grid
-starts above zero, the origin `z = 0` (`y = 0`, `dydx = 1`) is prepended to the table, so
-the callable is only evaluated on `[0, last(grid)]` and never extrapolates.
+The `interpolator` reconstructs the two dimensionless cumulative integrals, of `1/E` (radial
+distance) and of `1/((1+z) E)` (lookback time), between grid nodes through
+[`interpolant`](@ref). Everything else is exact at any redshift: `E`, `w`,
+`hubble_parameter` and the `1/E` factor of the volume element are evaluated from the
+cosmology, and the age today is computed once with [`age`](@ref).
 
-The default, [`hermite_interpolator`](@ref), builds a
-`DataInterpolations.CubicHermiteSpline` from the exact derivatives. Interpolators that
-ignore the derivatives work too, for example
-`(z, y, _) -> DataInterpolations.PCHIPInterpolation(y, z)`,
-`(z, y, _) -> DataInterpolations.CubicSpline(y, z)` (at least three nodes) or
-`(z, y, _) -> DataInterpolations.LinearInterpolation(y, z)`. Interpolants should not extrapolate; the solution checks the query range itself.
+With `interpolator = nothing` (the default) the solution is grid-only: observables accept
+no redshift or `sol.grid` itself, and any other redshift throws an `ArgumentError`. To query
+between nodes, load DataInterpolations.jl and pass e.g. `interpolator = CubicHermiteSpline`,
+which uses the exact derivatives of both integrals; see [`interpolant`](@ref) for the other
+supported types and for adding your own.
 """
 struct BackgroundSolver{I, P}
     integrator::I
     interpolator::P
+    # `Core.Typeof` keeps a type such as `CubicHermiteSpline` as `Type{CubicHermiteSpline}`
+    # rather than `UnionAll`, so `interpolant` dispatch stays static.
+    function BackgroundSolver(integrator, interpolator)
+        I, P = Core.Typeof(integrator), Core.Typeof(interpolator)
+        return new{I, P}(integrator, interpolator)
+    end
 end
 
-"""
-    hermite_interpolator(z, y, dydx)
-
-Default interpolator of [`BackgroundSolver`](@ref): the cubic Hermite spline through the
-values `y` and exact derivatives `dydx` at the nodes `z` (`DataInterpolations.CubicHermiteSpline`).
-"""
-hermite_interpolator(z, y, dydx) = DataInterpolations.CubicHermiteSpline(dydx, y, z)
-
-function BackgroundSolver(; integrator = _GRID_RULE, interpolator = hermite_interpolator)
+function BackgroundSolver(; integrator = _GRID_RULE, interpolator = nothing)
     return BackgroundSolver(integrator, interpolator)
 end
 
@@ -41,14 +84,15 @@ end
 
 Background quantities tabulated by [`solve`](@ref). Stores the `cosmology`,
 its redshift `grid`, the dimensionless `distance_integral` and `lookback_integral`
-on that grid, and `age_today` in Gyr, together with one interpolant for each integral.
+on that grid, `age_today` in Gyr, and `distance_interpolant` and `lookback_interpolant`
+(`nothing` for a grid-only solution).
 
 Distance, volume, and time functions accept the solution as their first argument.
-Omit the redshift or pass `sol.grid` to use the stored integral values. A scalar
-or vector of redshifts uses the chosen interpolator on `[0, last(sol.grid)]`; any
-redshift outside that range (or `NaN`) throws a `DomainError`.
-The functions `E`, `hubble_parameter`, and `w` evaluate the underlying cosmology
-at the requested redshifts.
+Omit the redshift or pass `sol.grid` to use the stored integral values; each call returns a
+fresh array. A scalar or vector of other redshifts evaluates the interpolants on
+`[0, last(sol.grid)]`; any redshift outside that range (or `NaN`) throws a `DomainError`,
+and a grid-only solution throws an `ArgumentError`. The functions `E`, `hubble_parameter`,
+and `w` evaluate the underlying cosmology at any redshift.
 """
 struct CosmologySolution{C, G, D, L, A, I, P, Q}
     cosmology::C
@@ -73,7 +117,8 @@ computed by [`age`](@ref) with its own default quadrature rule.
 Supply a nonempty, strictly increasing vector or range of finite, nonnegative redshifts
 (otherwise an `ArgumentError` names the offending node). The solution stores a copy of the
 grid. If the first node is positive, integration and interpolation include the origin
-internally.
+internally. An `interpolator` without an [`interpolant`](@ref) method throws an
+`ArgumentError` here.
 """
 function solve(
         c::AbstractCosmology, alg::BackgroundSolver = BackgroundSolver();
@@ -114,33 +159,47 @@ function _check_grid(grid)
     return grid
 end
 
-# Build `interpolator(z, y, dydx)` on the table. If the grid starts above zero, the origin is
-# prepended explicitly (`origin = (y(0), dydx(0))`), so queries never need a special case.
-function _tabulate(interpolator, grid, y, dydx, origin = (zero(first(y)), one(first(y))))
+# Build the interpolant on the table. Both integrals vanish at z = 0 with slope
+# 1/E(0) = 1/((1 + 0) E(0)) = 1, so if the grid starts above zero that origin node is
+# prepended and the interpolant covers the whole query range [0, last(grid)].
+_tabulate(::Nothing, grid, y, dydx) = nothing
+
+function _tabulate(method, grid, y, dydx)
     z = float.(grid)
     if first(z) > 0
         z = vcat(zero(first(z)), z)
-        y = vcat(origin[1], y)
-        dydx = vcat(origin[2], dydx)
+        y = vcat(zero(first(y)), y)
+        dydx = vcat(one(first(dydx)), dydx)
     end
     if length(z) == 1
-        # Interpolators need two nodes. Only z = 0 is ever queried here, so a duplicate
+        # Interpolants need two nodes. Only z = 0 is ever queried here, so a duplicate
         # node at z = 1 keeps the type stable without changing any result.
         z = vcat(z, one(first(z)))
         y = vcat(y, y)
         dydx = vcat(dydx, dydx)
     end
-    return interpolator(z, y, dydx)
+    return interpolant(method, z, y, dydx)
 end
 
-# Evaluate `itp` on the validated range [0, last(grid)]. This is the only range check;
-# the interpolants themselves never extrapolate.
+# This is the only range check; interpolants are never evaluated outside [0, last(grid)].
 function _check_query(sol, z)
     return 0 <= z <= last(sol.grid) ||
         throw(DomainError(z, "redshift must be in [0, $(last(sol.grid))]"))
 end
 
+_require_interpolant(itp) = itp
+function _require_interpolant(::Nothing)
+    throw(
+        ArgumentError(
+            "this solution is grid-only: call observables without a redshift or with " *
+                "`sol.grid`. To query other redshifts, solve with an interpolator, e.g. " *
+                "`using DataInterpolations; BackgroundSolver(interpolator = CubicHermiteSpline)`."
+        )
+    )
+end
+
 function _sample(sol, itp, values, z::Number)
+    itp = _require_interpolant(itp)
     _check_query(sol, z)
     return itp(z)
 end
@@ -149,6 +208,7 @@ end
 # observable multiplies them by a prefactor, which allocates a fresh array.
 function _sample(sol, itp, values, z::AbstractVector{<:Number})
     z === sol.grid && return values
+    itp = _require_interpolant(itp)
     foreach(x -> _check_query(sol, x), z)
     return map(itp, z)
 end
