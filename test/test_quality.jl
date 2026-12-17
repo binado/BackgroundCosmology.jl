@@ -5,8 +5,8 @@ using JET
     Aqua.test_all(BackgroundCosmology)
 end
 
-# JET's analysis is tied to the Julia version it was built for.
-if VERSION.major == 1 && VERSION.minor == 12 && isempty(VERSION.prerelease)
+# JET loads empty stubs on unsupported Julia versions; skip its checks there.
+if JET.JET_AVAILABLE
     @testset "JET" begin
         JET.test_package(BackgroundCosmology; target_modules = (BackgroundCosmology,))
     end
