@@ -25,7 +25,7 @@ w
 solve
 BackgroundSolver
 CosmologySolution
-BackgroundCosmology.hermite_interpolator
+BackgroundCosmology.interpolant
 ```
 
 ## Distances and volumes

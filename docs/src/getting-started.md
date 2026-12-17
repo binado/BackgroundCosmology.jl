@@ -42,59 +42,70 @@ the cosmological parameters change.
 grid = range(0.0, 4.0; length = 401)
 sol = solve(c; grid)
 
-distances = luminosity_distance(sol)             # one value per grid node
-times = lookback_time(sol, [0.31, 1.235, 2.0])   # arbitrary query order
-(; distance_at_z1 = distances[101], times, age_at_z1 = age(sol, 1.0))
+distances = luminosity_distance(sol)   # one value per grid node
+ages = age(sol)                        # ages on the grid, in Gyr
+(; distance_at_z1 = distances[101], age_at_z1 = ages[101], age_today = sol.age_today)
 ```
 
-With a solution, omitting the redshift selects the original grid. In particular,
-`age(sol)` returns a vector and `age(sol, 0)` returns the age today. Passing the
-stored grid (`sol.grid`) also skips interpolation. The solution keeps its own copy of the grid.
+With a solution, omitting the redshift selects the stored grid; passing `sol.grid` is the
+same. Each call returns a fresh array, so modifying it never changes the solution, which
+keeps its own copy of the grid. `E`, `w` and `hubble_parameter` evaluate the cosmology
+exactly at any redshift.
 
 The solution tabulates the integrals of `1/E(z)` and `1/((1+z) E(z))` from zero.
-It computes today's age once with [`age`](@ref) and subtracts the lookback time
-to get the age at each redshift. Distances and volumes use the same radial
-integral, so their algebraic relationships hold between nodes.
+It computes today's age once with [`age`](@ref) (its own quadrature rule, not the solver's
+`integrator`) and subtracts the lookback time to get the age at each redshift. Distances
+and volumes use the same radial integral, so their algebraic relationships hold between
+nodes.
 
 Supply a nonempty, strictly increasing grid of finite, nonnegative redshifts;
-otherwise [`solve`](@ref) throws an `ArgumentError` naming the offending node. The
-integrals vanish at zero even if the first node is positive: the origin is
-prepended explicitly to the table handed to the interpolator. Queries
-(a scalar, any element of a vector, or `NaN`) outside `[0, last(grid)]` raise a `DomainError`.
+otherwise [`solve`](@ref) throws an `ArgumentError` naming the offending node.
 
-### Choose an algorithm
+### Query between nodes
 
-[`BackgroundSolver`](@ref) defaults to four Gauss–Legendre nodes per interval
-and a cubic Hermite spline from [DataInterpolations.jl](https://github.com/SciML/DataInterpolations.jl)
-built from the exact derivatives of each integral. The
-integrator controls quadrature on each interval. Grid spacing also controls
-interpolation error, so check off-grid accuracy against a direct evaluation.
+The default solution is grid-only: a redshift other than `sol.grid` throws an
+`ArgumentError`. To query anywhere in `[0, last(grid)]`, choose an `interpolator`.
+BackgroundCosmology has no hard dependency on an interpolation package. Loading
+[DataInterpolations.jl](https://github.com/SciML/DataInterpolations.jl) activates an
+extension that accepts its types; `CubicHermiteSpline` is recommended because it uses the
+exact derivatives of both integrals at the nodes.
 
 ```@example basics
+using DataInterpolations: CubicHermiteSpline, LinearInterpolation
 using BackgroundCosmology: GaussLegendreRule
-import DataInterpolations
 
-alg = BackgroundSolver(; integrator = GaussLegendreRule(8),
-                         interpolator = (z, y, dydx) -> DataInterpolations.LinearInterpolation(y, z))
+hermite = solve(c, BackgroundSolver(; interpolator = CubicHermiteSpline); grid)
+alg = BackgroundSolver(; integrator = GaussLegendreRule(8), interpolator = LinearInterpolation)
 linear = solve(c, alg; grid)
 zq = 1.235
 (; direct = luminosity_distance(c, zq),
-   hermite = luminosity_distance(sol, zq),
-   linear = luminosity_distance(linear, zq))
+   hermite = luminosity_distance(hermite, zq),
+   linear = luminosity_distance(linear, zq),
+   times = lookback_time(hermite, [0.31, 1.235, 2.0]),
+   age_at_zq = age(hermite, zq))
 ```
 
-You can reuse the same algorithm across models. After loading Integrals.jl,
-you can also supply `integrator = (QuadGKJL(), (; reltol = 1e-12))`.
+Only the two cumulative integrals are interpolated. The integrals vanish at zero even if the
+first node is positive: the origin is prepended to the table handed to the interpolant.
+Queries (a scalar, any element of a vector, or `NaN`) outside `[0, last(grid)]` raise a
+`DomainError`. Grid spacing controls the interpolation error, so check off-grid accuracy
+against a direct evaluation.
 
-The `interpolator` is a function `(z, y, dydx) -> itp` that returns a callable `itp(z)`
-from the nodes, tabulated values and exact derivatives (`1/E` and `1/((1+z)E)`).
-The default is [`BackgroundCosmology.hermite_interpolator`](@ref). Slope-free
-alternatives ignore `dydx`, for example
-`(z, y, _) -> DataInterpolations.PCHIPInterpolation(y, z)` (monotone, local),
-`(z, y, _) -> DataInterpolations.CubicSpline(y, z)` (smooth, needs three nodes) or
-`LinearInterpolation(y, z)`. They are less accurate than Hermite in a gap between
-`z = 0` and a positive first node, where the exact slope at the origin is lost.
-Interpolants are only evaluated on `[0, last(grid)]`.
+The extension also supports `PCHIPInterpolation` (monotone, local), `CubicSpline`
+(smooth) and `QuadraticSpline`, which ignore the derivatives; `PCHIPInterpolation` and
+`CubicSpline` need at least three nodes, counting the prepended origin. They are less
+accurate than Hermite in a gap between `z = 0` and a positive first node, where the exact
+slope at the origin is lost. To use another package or your own scheme, add a method to
+[`BackgroundCosmology.interpolant`](@ref) for your type.
+
+[Reactant.jl](https://github.com/EnzymeAD/Reactant.jl) compilation is supported for direct
+evaluations and [`distance_and_volume_grid`](@ref), not for `solve`: interpolated queries are
+not Reactant-compatible, and the grid-only path does not trace either because the grid is
+validated on the host.
+
+The integrator controls quadrature on each interval, and you can reuse the same algorithm
+across models. After loading Integrals.jl, you can also supply
+`integrator = (QuadGKJL(), (; reltol = 1e-12))`.
 
 ## Distance and volume grids
 

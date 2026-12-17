@@ -62,7 +62,8 @@ end
 """
     comoving_volume(c, z) -> Number
 
-Full-sky comoving volume `4π d_c³ / 3` out to redshift `z`, in Mpc³.
+Full-sky comoving volume `4π d_c³ / 3` out to redshift `z`, in Mpc³ (flat models, so the
+transverse and radial comoving distances coincide).
 """
 function comoving_volume(c::AbstractCosmology, z::Number; kwargs...)
     return 4π / 3 * comoving_transverse_distance(c, z; kwargs...)^3
@@ -98,9 +99,10 @@ to rounding error for the smooth integrand `1/E(z)`: `d_c = d_h · cumsum(∫ 1/
 path for models that already evaluate and normalize quantities on a redshift grid; the
 scalar functions use a single 40-node rule over `[0, z]` instead.
 
-Pass a solution from [`solve`](@ref) to reuse its cumulative distance integral.
-This uses the stored values on the native grid and interpolates the integral at other
-redshifts before evaluating luminosity distance and differential volume.
+Pass a solution from [`solve`](@ref) to reuse its cumulative distance integral. On the
+stored grid (the default) this needs no interpolation. Other redshifts need a solution
+built with an `interpolator` (see [`BackgroundSolver`](@ref)), which interpolates the
+integral there; `1/E(z)` is always evaluated exactly.
 
 Takes the grid **array**, not `(z_min, z_max, n)`, so the caller's grid is the grid used
 — there is no way for tabulation and interpolation to disagree about nodes. The grid must

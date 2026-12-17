@@ -11,9 +11,11 @@ background across many queries, solve on a grid first.
 
 ```@example
 using BackgroundCosmology
+using DataInterpolations: CubicHermiteSpline
 
 c = cosmology()
-sol = solve(c; grid = range(0.0, 3.0; length = 301))
+alg = BackgroundSolver(; interpolator = CubicHermiteSpline)
+sol = solve(c, alg; grid = range(0.0, 3.0; length = 301))
 (; direct = luminosity_distance(c, 1.234),
    interpolated = luminosity_distance(sol, 1.234))
 ```

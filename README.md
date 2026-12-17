@@ -44,29 +44,45 @@ cosmology. Pass the solution to the same observables you use for direct quadratu
 
 ```julia
 z = range(0.0, 2.0; length = 201)
-sol = solve(c; grid = z)
+sol = solve(c; grid = z)             # grid-only: no interpolation package needed
 
-luminosity_distance(sol)             # original grid, no interpolation
-luminosity_distance(sol, 1.235)      # scalar query
+luminosity_distance(sol)             # on the grid (same as luminosity_distance(sol, sol.grid))
+age(sol)                             # ages on the grid; sol.age_today is the age today
+
+using DataInterpolations             # activates the interpolation extension
+sol = solve(c, BackgroundSolver(; interpolator = CubicHermiteSpline); grid = z)
+luminosity_distance(sol, 1.235)      # scalar query, interpolated
 lookback_time(sol, [0.25, 1.235])    # vector query
-age(sol, 0.0)                        # today, whereas age(sol) returns the grid
+age(sol, 0.0)                        # today
 
 using BackgroundCosmology: GaussLegendreRule
-import DataInterpolations
-alg = BackgroundSolver(; integrator = GaussLegendreRule(8),
-                         interpolator = (z, y, dydx) -> DataInterpolations.LinearInterpolation(y, z))
+alg = BackgroundSolver(; integrator = GaussLegendreRule(8), interpolator = LinearInterpolation)
 sol = solve(c, alg; grid = z)
 ```
 
-The default solver uses four Gauss–Legendre nodes per interval and a
-[DataInterpolations.jl](https://github.com/SciML/DataInterpolations.jl) cubic Hermite
-spline of the radial distance and lookback integrals (using their exact derivatives).
-Supply a nonempty, finite, nonnegative, strictly increasing grid (otherwise an
-`ArgumentError` is thrown); it is copied. Passing `sol.grid` to an observable returns the
-stored values without interpolating. Queries outside `[0, last(grid)]` throw a `DomainError`.
-The `interpolator` is any function `(z, y, dydx) -> itp` returning a callable, so slope-free
-interpolants such as `PCHIPInterpolation(y, z)` work too. Check accuracy between nodes against direct quadrature
-when choosing the grid spacing.
+The solver integrates `1/E` and `1/((1+z) E)` with four Gauss–Legendre nodes per
+interval and stores both cumulative integrals on the grid. Supply a nonempty, finite,
+nonnegative, strictly increasing grid (otherwise an `ArgumentError` is thrown); it is
+copied. Observables called without a redshift or with `sol.grid` return the stored values
+in fresh arrays. `E`, `w` and `hubble_parameter` are exact at any redshift, and the age
+today is computed once with `age(c)` (not with the solver's `integrator`).
+
+Other redshifts need an `interpolator`; with the default `interpolator = nothing` they
+throw an `ArgumentError`. The package has no hard dependency on an interpolation library:
+`interpolator` is passed to `BackgroundCosmology.interpolant(interpolator, z, y, dydx)`,
+which must return a callable `itp(z)`. Loading
+[DataInterpolations.jl](https://github.com/SciML/DataInterpolations.jl) adds methods for
+`CubicHermiteSpline` (recommended: it uses the exact derivatives `1/E` and `1/((1+z) E)`),
+`PCHIPInterpolation`, `CubicSpline`, `QuadraticSpline` and `LinearInterpolation`. To use
+another package or your own scheme, add a method for your type:
+
+```julia
+BackgroundCosmology.interpolant(::MyScheme, z, y, dydx) = MyInterpolant(z, y, dydx)
+```
+
+Only the two integrals are interpolated, on `[0, last(grid)]` (with the origin prepended if
+the grid starts above zero); queries outside it throw a `DomainError`. Check accuracy
+between nodes against direct quadrature when choosing the grid spacing.
 
 For distances and volumes alone, `distance_and_volume_grid(c, z)` skips the time
 calculation. If you already have a solution, `distance_and_volume_grid(sol)` reuses
@@ -173,8 +189,10 @@ grids so interval integration and the cumulative sum compile as array operations
 Prefix sums may reassociate additions, so grid results agree to floating-point rounding
 rather than bit for bit.
 
-`solve` and `CosmologySolution` are not Reactant-compatible: they use DataInterpolations.jl
-interpolants and validate the grid on the host. Use `distance_and_volume_grid` under Reactant.
+`solve` and `CosmologySolution` are not covered. Interpolated queries (any redshift off the
+stored grid) are not Reactant-compatible, and even the grid-only path (`interpolator =
+nothing`) does not trace today because `solve` validates the grid element by element on the
+host. Use `distance_and_volume_grid(c, z)` under Reactant.
 
 Verified with Julia 1.12.7 and Reactant 0.2.294 on CPU with Float64 calculations.
 The opt-in test suite covers all three models,
