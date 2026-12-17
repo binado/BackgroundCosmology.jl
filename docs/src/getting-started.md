@@ -48,8 +48,8 @@ ages = age(sol)                        # ages on the grid, in Gyr
 ```
 
 With a solution, omitting the redshift selects the stored grid; passing `sol.grid` is the
-same. Each call returns a fresh array, so modifying it never changes the solution, which
-keeps its own copy of the grid. `E`, `w` and `hubble_parameter` evaluate the cosmology
+same. Each call returns a fresh array, so modifying it never changes the solution. The solution
+keeps a reference to the grid you passed, so leave that unmodified. `E`, `w` and `hubble_parameter` evaluate the cosmology
 exactly at any redshift.
 
 The solution tabulates the integrals of `1/E(z)` and `1/((1+z) E(z))` from zero.
@@ -101,9 +101,7 @@ slope at the origin is lost. To use another package or your own scheme, add a me
 [Reactant.jl](https://github.com/EnzymeAD/Reactant.jl) compilation is supported for direct
 evaluations, [`distance_and_volume_grid`](@ref) and grid-only solutions (`interpolator =
 nothing`), the latter through a package extension. A traced grid is not validated, so the
-caller must pass a nonempty, finite, nonnegative, strictly increasing grid. `solve` stores a
-copy of the grid: call grid observables as `f(sol)` with no `z` (or `sol.grid`) rather than
-with your own array. Interpolated queries and redshifts off the stored grid are not
+caller must pass a nonempty, finite, nonnegative, strictly increasing grid. Interpolated queries and redshifts off the stored grid are not
 Reactant-compatible.
 
 The integrator controls quadrature on each interval, and you can reuse the same algorithm

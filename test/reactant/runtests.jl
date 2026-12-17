@@ -20,7 +20,7 @@ changed_parameters(h) = map(x -> 0.95 * x, h)
 host_grid(c) = distance_and_volume_grid(c, [0.0, 0.1, 0.2])
 function solved_grid(c, z)
     sol = solve(c; grid = z)
-    return (; distance = luminosity_distance(sol), volume = comoving_volume_element(sol), age = age(sol))
+    return (; distance = luminosity_distance(sol), volume = comoving_volume_element(sol, z), age = age(sol))
 end
 function constructor_values(C, h, z)
     extra = (; h..., ignored = 1.0)
@@ -101,8 +101,8 @@ end
     end
 
     @testset "native solution grid" begin
-        # Grid-only solutions trace; observables are called without `z` (the solution
-        # holds a copy of the grid, so the caller's own array is not `sol.grid`).
+        # Grid-only solutions trace; the solution keeps the caller's grid, so passing it
+        # back takes the stored-values path.
         c = cosmology(last(MODELS))
         z = collect(range(0.0, 2.0; length = 101))
         c_ra = Reactant.to_rarray(c; track_numbers = true)

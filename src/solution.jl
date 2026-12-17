@@ -115,8 +115,8 @@ Compute a [`CosmologySolution`](@ref) by integrating `1/E(z)` and
 computed by [`age`](@ref) with its own default quadrature rule.
 
 Supply a nonempty, strictly increasing vector or range of finite, nonnegative redshifts
-(otherwise an `ArgumentError` names the offending node). The solution stores a copy of the
-grid. If the first node is positive, integration and interpolation include the origin
+(otherwise an `ArgumentError` names the offending node). The solution keeps a reference to
+`grid`, so leave it unmodified after solving. If the first node is positive, integration and interpolation include the origin
 internally. An `interpolator` without an [`interpolant`](@ref) method throws an
 `ArgumentError` here.
 """
@@ -125,7 +125,6 @@ function solve(
         grid::AbstractVector{<:Number}
     )
     _check_grid(grid)
-    grid = copy(grid)
     lo = _interval_starts(grid)
     distance_integrand = z -> inv(E(c, z))
     lookback_integrand = z -> distance_integrand(z) / (1 + z)

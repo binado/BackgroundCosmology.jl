@@ -80,10 +80,10 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
             e
         end
         @test occursin("grid[3]", err.msg)
+        # The solution keeps a reference to the grid and does not copy it.
         g = [0.0, 0.5, 1.0]
         sol = solve(c, HERMITE; grid = g)
-        g[2] = 0.7
-        @test sol.grid == [0.0, 0.5, 1.0]
+        @test sol.grid === g
         @test comoving_radial_distance(sol, 0.5) ≈ comoving_radial_distance(c, 0.5) rtol = 1.0e-8
     end
 

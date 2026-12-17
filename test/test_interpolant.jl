@@ -84,6 +84,15 @@ end
             @test_throws ArgumentError f(sol, z)
         end
         @test_throws ArgumentError distance_and_volume_grid(sol, [0.5])
+        # The solution keeps the caller's grid, so passing that same array back selects the
+        # stored values; an equal copy does not.
+        zv = collect(grid)
+        solv = solve(c; grid = zv)
+        @test solv.grid === zv
+        for f in INTEGRAL_OBSERVABLES
+            @test f(solv, zv) == f(solv)
+            @test_throws ArgumentError f(solv, copy(zv))
+        end
         err = thrown(() -> luminosity_distance(sol, 0.5))
         @test occursin("CubicHermiteSpline", err.msg)
         @test occursin("DataInterpolations", err.msg)

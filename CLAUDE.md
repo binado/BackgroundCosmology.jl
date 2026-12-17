@@ -19,7 +19,7 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
   checks (`DomainError` outside `[0, last(grid)]`) stay in package code.
 - Reactant: direct evaluations and `distance_and_volume_grid(c, z)` trace (opt-in suite in
   `test/reactant`). Grid-only `solve` traces via the Reactant extension (traced grids are not
-  validated; call observables as `f(sol)`, since `solve` copies the grid). Interpolated paths
+  validated). Interpolated paths
   are not Reactant-compatible; do not claim more than the suite verifies.
 - Default quadrature is fixed-order Gauss–Legendre, never adaptive, so ForwardDiff duals
   propagate through every call. Every integral goes through the dispatchable

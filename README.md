@@ -62,8 +62,8 @@ sol = solve(c, alg; grid = z)
 
 The solver integrates `1/E` and `1/((1+z) E)` with four Gauss–Legendre nodes per
 interval and stores both cumulative integrals on the grid. Supply a nonempty, finite,
-nonnegative, strictly increasing grid (otherwise an `ArgumentError` is thrown); it is
-copied. Observables called without a redshift or with `sol.grid` return the stored values
+nonnegative, strictly increasing grid (otherwise an `ArgumentError` is thrown); the
+solution keeps a reference to it, so leave it unmodified. Observables called without a redshift or with `sol.grid` return the stored values
 in fresh arrays. `E`, `w` and `hubble_parameter` are exact at any redshift, and the age
 today is computed once with `age(c)` (not with the solver's `integrator`).
 
@@ -193,8 +193,7 @@ Grid-only solutions (`solve(c; grid = z)` with the default `interpolator = nothi
 trace, through `BackgroundCosmologyReactantExt`. While tracing, the grid cannot be
 inspected on the host, so it is not validated (nonempty, finite, nonnegative, strictly
 increasing): you are responsible for passing a valid grid. Host arrays and ranges are still
-validated. `solve` stores a copy of the grid, so call grid observables as `f(sol)` with no
-redshift argument (or `sol.grid`), not with your own array. Interpolated queries (any
+validated. Interpolated queries (any
 redshift off the stored grid, or an `interpolator`) are not Reactant-compatible.
 
 ```julia
