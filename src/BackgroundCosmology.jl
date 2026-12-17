@@ -23,6 +23,7 @@ include("model.jl")
 include("quadrature.jl")
 include("distance.jl")
 include("time.jl")
+include("interface.jl")
 include("solution.jl")
 
 end # module

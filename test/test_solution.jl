@@ -71,3 +71,27 @@ BackgroundCosmology.interpolate(::LeftEndpoint, z, z₀, z₁, y₀, y₁, m₀,
         end
     end
 end
+
+# Only the five background primitives are needed by the generic observables.
+struct ExampleBackground end
+BackgroundCosmology.H₀(::ExampleBackground) = 70.0
+BackgroundCosmology.E(::ExampleBackground, z) = 1 .+ z
+BackgroundCosmology.comoving_radial_distance(::ExampleBackground, z) = 10 .* z
+BackgroundCosmology.comoving_transverse_distance(::ExampleBackground, z) = 12 .* z
+BackgroundCosmology.age(::ExampleBackground, z) = 14 ./ (1 .+ z)
+
+@testset "Background interface" begin
+    sol = ExampleBackground()
+    for z in (1.0, [0.5, 1.0])
+        @test hubble_parameter(sol, z) == 70 .* (1 .+ z)
+        @test hubble_distance(sol, z) == (299792.458 / 70) ./ (1 .+ z)
+        @test angular_diameter_distance(sol, z) == 12 .* z ./ (1 .+ z)
+        @test luminosity_distance(sol, z) == 12 .* z .* (1 .+ z)
+        @test lookback_time(sol, z) == 14 .- age(sol, z)
+    end
+    z = [0.5, 1.0]
+    table = distance_and_volume_grid(sol, z)
+    @test table.comoving_distance == 10 .* z
+    @test table.luminosity_distance == luminosity_distance(sol, z)
+    @test table.differential_comoving_volume ≈ 4π .* comoving_volume_element(sol, z)
+end

@@ -8,9 +8,11 @@ CommonSolve = "38540f10-b2f7-11e9-35d8-d573e4eb0ff2"
 FastGaussQuadrature = "442a2c76-b920-505d-bb47-c5924d526838"
 
 [weakdeps]
+SymBoltz = "64c5a815-d72d-4982-8b1f-85a778bbef4e"
 Integrals = "de52edbc-65ea-441a-8357-d3a637375a31"
 
 [extensions]
+BackgroundCosmologySymBoltzExt = "SymBoltz"
 BackgroundCosmologyIntegralsExt = "Integrals"
 
 [compat]
@@ -21,6 +23,7 @@ ForwardDiff = "1"
 Integrals = "5"
 JET = "0.11, 0.12, 0.13"
 QuadGK = "2.11.3"
+SymBoltz = "2.3"
 Test = "1"
 julia = "1.12"
 

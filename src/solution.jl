@@ -130,11 +130,10 @@ end
 
 H₀(sol::CosmologySolution) = H₀(sol.cosmology)
 Ωₘ(sol::CosmologySolution) = Ωₘ(sol.cosmology)
-hubble_distance(sol::CosmologySolution) = hubble_distance(sol.cosmology)
 
 E(sol::CosmologySolution, z = sol.grid) = E.(sol.cosmology, z)
 w(sol::CosmologySolution, z = sol.grid) = w.(sol.cosmology, z)
-hubble_parameter(sol::CosmologySolution, z = sol.grid) = H₀(sol) .* E(sol, z)
+hubble_parameter(sol::CosmologySolution) = hubble_parameter(sol, sol.grid)
 
 function comoving_radial_distance(sol::CosmologySolution, z = sol.grid)
     integral = _sample_integral(sol, sol.distance_integral, sol.inv_E, z)
@@ -145,17 +144,9 @@ function comoving_transverse_distance(sol::CosmologySolution, z = sol.grid)
     return comoving_radial_distance(sol, z)
 end
 
-function angular_diameter_distance(sol::CosmologySolution, z = sol.grid)
-    return comoving_transverse_distance(sol, z) ./ (1 .+ z)
-end
-
-function luminosity_distance(sol::CosmologySolution, z = sol.grid)
-    return (1 .+ z) .* comoving_transverse_distance(sol, z)
-end
-
-function distmod(sol::CosmologySolution, z = sol.grid)
-    return 5 .* log10.(luminosity_distance(sol, z)) .+ 25
-end
+angular_diameter_distance(sol::CosmologySolution) = angular_diameter_distance(sol, sol.grid)
+luminosity_distance(sol::CosmologySolution) = luminosity_distance(sol, sol.grid)
+distmod(sol::CosmologySolution) = distmod(sol, sol.grid)
 
 function comoving_volume(sol::CosmologySolution, z = sol.grid)
     return (4π / 3) .* comoving_transverse_distance(sol, z) .^ 3

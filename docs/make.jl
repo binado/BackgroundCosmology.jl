@@ -13,6 +13,7 @@ makedocs(;
     pages = [
         "Home" => "index.md",
         "Getting Started" => "getting-started.md",
+        "Background solution interface" => "interface.md",
         "API Reference" => "api.md",
     ],
     format = DocumenterVitepress.MarkdownVitepress(; repo = REPO, devbranch = DEVBRANCH),
