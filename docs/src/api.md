@@ -19,6 +19,15 @@ hubble_parameter
 w
 ```
 
+## Solving on a grid
+
+```@docs
+solve
+BackgroundSolver
+CosmologySolution
+BackgroundCosmology.interpolant
+```
+
 ## Distances and volumes
 
 ```@docs

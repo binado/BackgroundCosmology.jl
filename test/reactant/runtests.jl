@@ -18,6 +18,10 @@ const QUANTITIES = (
 scalar_quantities(c, z) = map(f -> f(c, z), QUANTITIES)
 changed_parameters(h) = map(x -> 0.95 * x, h)
 host_grid(c) = distance_and_volume_grid(c, [0.0, 0.1, 0.2])
+function solved_grid(c, z)
+    sol = solve(c; grid = z)
+    return (; distance = luminosity_distance(sol), volume = comoving_volume_element(sol, z), age = age(sol))
+end
 function constructor_values(C, h, z)
     extra = (; h..., ignored = 1.0)
     return (
@@ -94,6 +98,25 @@ end
             compiled = @compile host_grid(c_ra)
             test_grid(compiled(c_ra), host_grid(c))
         end
+    end
+
+    @testset "native solution grid" begin
+        # Grid-only solutions trace; the solution keeps the caller's grid, so passing it
+        # back takes the stored-values path.
+        c = cosmology(last(MODELS))
+        z = collect(range(0.0, 2.0; length = 101))
+        c_ra = Reactant.to_rarray(c; track_numbers = true)
+        z_ra = Reactant.to_rarray(z)
+        compiled = @compile solved_grid(c_ra, z_ra)
+        test_grid(compiled(c_ra, z_ra), solved_grid(c, z))
+    end
+
+    @testset "host grids are still validated" begin
+        # The extension skips validation only for traced arrays.
+        c = cosmology()
+        @test_throws ArgumentError solve(c; grid = [0.2, 0.1])
+        @test_throws ArgumentError solve(c; grid = [0.0, -0.1])
+        @test_throws ArgumentError solve(c; grid = Float64[])
     end
 
     @testset "grid tracing scales with array operations" begin

@@ -11,8 +11,8 @@ distances are `c / H₀` in Mpc, so that conversion cancels.
 
 By default all integrals use fixed-order Gauss–Legendre rules (FastGaussQuadrature), never
 adaptive quadrature, so [ForwardDiff](https://github.com/JuliaDiff/ForwardDiff.jl) duals
-propagate through every call; see [Choosing the quadrature method](#choosing-the-quadrature-method)
-to change that. Results match the Python `astrogwb` stack to rounding error.
+propagate through the calculation. See [Choosing the quadrature method](#choosing-the-quadrature-method)
+for alternatives.
 
 ## Installation
 
@@ -35,16 +35,59 @@ luminosity_distance(c, 1.0)          # Mpc
 comoving_radial_distance(c, 1.0)     # Mpc
 comoving_volume_element(c, 1.0)  # Mpc³ per steradian per unit redshift
 age(c), lookback_time(c, 1.0)    # Gyr
-
-# All-sky distances and volume on your own grid in a single pass
-z = collect(LinRange(0.0, 2.0, 101))
-grid = distance_and_volume_grid(c, z)
-# -> (; comoving_distance, luminosity_distance, differential_comoving_volume)
 ```
 
-`distance_and_volume_grid` returns the **all-sky** `dV_c/dz` (`4π × comoving_volume_element`,
-Mpc³ per unit redshift). The caller must supply a nonempty, non-negative, strictly
-increasing grid; the package does not validate it. The all-sky convention is what
+## Repeated queries
+
+Use the CommonSolve interface to tabulate distances and cosmic times once per
+cosmology. Pass the solution to the same observables you use for direct quadrature.
+
+```julia
+z = range(0.0, 2.0; length = 201)
+sol = solve(c; grid = z)             # grid-only: no interpolation package needed
+
+luminosity_distance(sol)             # on the grid (same as luminosity_distance(sol, sol.grid))
+age(sol)                             # ages on the grid; sol.age_today is the age today
+
+using DataInterpolations             # activates the interpolation extension
+sol = solve(c, BackgroundSolver(; interpolator = CubicHermiteSpline); grid = z)
+luminosity_distance(sol, 1.235)      # scalar query, interpolated
+lookback_time(sol, [0.25, 1.235])    # vector query
+age(sol, 0.0)                        # today
+
+using BackgroundCosmology: GaussLegendreRule
+alg = BackgroundSolver(; integrator = GaussLegendreRule(8), interpolator = LinearInterpolation)
+sol = solve(c, alg; grid = z)
+```
+
+The solver integrates `1/E` and `1/((1+z) E)` with four Gauss–Legendre nodes per
+interval and stores both cumulative integrals on the grid. Supply a nonempty, finite,
+nonnegative, strictly increasing grid (otherwise an `ArgumentError` is thrown); the
+solution keeps a reference to it, so leave it unmodified. Observables called without a redshift or with `sol.grid` return the stored values
+in fresh arrays. `E`, `w` and `hubble_parameter` are exact at any redshift, and the age
+today is computed once with `age(c)` (not with the solver's `integrator`).
+
+Other redshifts need an `interpolator`; with the default `interpolator = nothing` they
+throw an `ArgumentError`. The package has no hard dependency on an interpolation library:
+`interpolator` is passed to `BackgroundCosmology.interpolant(interpolator, z, y, dydx)`,
+which must return a callable `itp(z)`. Loading
+[DataInterpolations.jl](https://github.com/SciML/DataInterpolations.jl) adds methods for
+`CubicHermiteSpline` (recommended: it uses the exact derivatives `1/E` and `1/((1+z) E)`),
+`PCHIPInterpolation`, `CubicSpline`, `QuadraticSpline` and `LinearInterpolation`. To use
+another package or your own scheme, add a method for your type:
+
+```julia
+BackgroundCosmology.interpolant(::MyScheme, z, y, dydx) = MyInterpolant(z, y, dydx)
+```
+
+Only the two integrals are interpolated, on `[0, last(grid)]` (with the origin prepended if
+the grid starts above zero); queries outside it throw a `DomainError`. Check accuracy
+between nodes against direct quadrature when choosing the grid spacing.
+
+For distances and volumes alone, `distance_and_volume_grid(c, z)` skips the time
+calculation. If you already have a solution, `distance_and_volume_grid(sol)` reuses
+its distance integral. Both return **all-sky** `dV_c/dz` (`4π × comoving_volume_element`,
+Mpc³ per unit redshift). The all-sky convention is what
 redshift-population codes such as
 [GWDistributions.jl](https://github.com/binado/GWDistributions.jl) expect.
 
@@ -92,10 +135,11 @@ manually on that tag to publish its docs.
 
 ## Choosing the quadrature method
 
-Every integrating function (`comoving_radial_distance` and everything built on it,
-`distance_and_volume_grid`, `age`, `lookback_time`) takes a `method` keyword that is
+Direct calculations on a cosmology (`comoving_radial_distance` and everything built on it,
+`distance_and_volume_grid`, `age`, `lookback_time`) take a `method` keyword that is
 handed to `integrate(f, lo, hi, method)`. The change of variables and the grid structure
-stay inside the package; `method` only integrates a smooth 1-D function.
+stay inside the package. Use the same rule as `BackgroundSolver(integrator = rule)`
+for both cumulative integrals. The age today uses the default scalar age rule.
 
 ```julia
 using BackgroundCosmology
@@ -144,6 +188,21 @@ can be reused with inputs of matching types and shapes; prefer Reactant arrays f
 grids so interval integration and the cumulative sum compile as array operations.
 Prefix sums may reassociate additions, so grid results agree to floating-point rounding
 rather than bit for bit.
+
+Grid-only solutions (`solve(c; grid = z)` with the default `interpolator = nothing`) also
+trace, through `BackgroundCosmologyReactantExt`. While tracing, the grid cannot be
+inspected on the host, so it is not validated (nonempty, finite, nonnegative, strictly
+increasing): you are responsible for passing a valid grid. Host arrays and ranges are still
+validated. Interpolated queries (any
+redshift off the stored grid, or an `interpolator`) are not Reactant-compatible.
+
+```julia
+function distances(c, z)
+    sol = solve(c; grid = z)
+    return luminosity_distance(sol)
+end
+@compile distances(c, z_grid)
+```
 
 Verified with Julia 1.12.7 and Reactant 0.2.294 on CPU with Float64 calculations.
 The opt-in test suite covers all three models,

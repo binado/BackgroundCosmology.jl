@@ -62,7 +62,8 @@ end
 """
     comoving_volume(c, z) -> Number
 
-Full-sky comoving volume `4π d_c³ / 3` out to redshift `z`, in Mpc³.
+Full-sky comoving volume `4π d_c³ / 3` out to redshift `z`, in Mpc³ (flat models, so the
+transverse and radial comoving distances coincide).
 """
 function comoving_volume(c::AbstractCosmology, z::Number; kwargs...)
     return 4π / 3 * comoving_transverse_distance(c, z; kwargs...)^3
@@ -81,6 +82,7 @@ end
 
 """
     distance_and_volume_grid(c::AbstractCosmology, z; method = GaussLegendreRule(4))
+    distance_and_volume_grid(sol::CosmologySolution, z = sol.grid)
         -> (; comoving_distance, luminosity_distance, differential_comoving_volume)
 
 Tabulate three distance quantities on `z` in a single pass, sharing one `1/E(z)`
@@ -95,8 +97,12 @@ rule) is applied on each grid interval, with `0` prepended internally — matchi
 to rounding error for the smooth integrand `1/E(z)`: `d_c = d_h · cumsum(∫ 1/E)`,
 `d_L = (1+z) · d_c`, `dV_c/dz = 4π · d_h · d_c² / E(z)`. This is the efficient batched
 path for models that already evaluate and normalize quantities on a redshift grid; the
-scalar functions use a single 40-node rule over `[0, z]` instead. The grid approximation
-and any interpolation policy belong to the caller.
+scalar functions use a single 40-node rule over `[0, z]` instead.
+
+Pass a solution from [`solve`](@ref) to reuse its cumulative distance integral. On the
+stored grid (the default) this needs no interpolation. Other redshifts need a solution
+built with an `interpolator` (see [`BackgroundSolver`](@ref)), which interpolates the
+integral there; `1/E(z)` is always evaluated exactly.
 
 Takes the grid **array**, not `(z_min, z_max, n)`, so the caller's grid is the grid used
 — there is no way for tabulation and interpolation to disagree about nodes. The grid must
@@ -110,15 +116,13 @@ function distance_and_volume_grid(
         c::AbstractCosmology, z::AbstractVector{<:Number}; method = _GRID_RULE
     )
     inv_E = inv.(E.(c, z))
-    # ∫₀^z 1/E: broadcast the scalar quadrature over intervals, then prefix-sum.
-    # Keeping the quadrature behind `integrate` also supports caller-defined methods.
-    lo = vcat(zero.(z[1:1]), z[1:(end - 1)])
-    intervals = ((a, b) -> integrate(x -> inv(E(c, x)), a, b, method)).(lo, z)
-    # Materialize numeric-wrapper arrays before the scan, including a host grid
-    # with traced cosmology parameters (whose intervals can be a Vector of wrappers).
-    integral = cumsum(identity.(intervals))
+    integral = _cumulative_integral(x -> inv(E(c, x)), _interval_starts(z), z, method)
     d_h = hubble_distance(c)
     d_c = d_h .* integral
+    return _distance_and_volume_grid(z, d_h, d_c, inv_E)
+end
+
+function _distance_and_volume_grid(z, d_h, d_c, inv_E)
     return (;
         comoving_distance = d_c,
         luminosity_distance = (1 .+ z) .* d_c,
