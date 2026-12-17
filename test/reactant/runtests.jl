@@ -96,9 +96,10 @@ end
         end
     end
 
-    # `solve` (CosmologySolution) is deliberately not traced: it builds DataInterpolations.jl
-    # interpolants and validates the grid on the host, which Reactant cannot compile. Use
-    # `distance_and_volume_grid(c, z)` for traced grid evaluation.
+    # `solve` is not traced, not even grid-only (`interpolator = nothing`): it validates the
+    # grid element by element on the host (`_check_grid`), which Reactant rejects as scalar
+    # indexing of a traced array (checked with Reactant 0.2.294). Interpolated queries are
+    # out of scope too. Use `distance_and_volume_grid(c, z)` for traced grid evaluation.
 
     @testset "grid tracing scales with array operations" begin
         c = Reactant.to_rarray(cosmology(); track_numbers = true)
