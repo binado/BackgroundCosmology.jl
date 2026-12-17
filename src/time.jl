@@ -17,7 +17,7 @@ Age of the universe at redshift `z` in Gyr, `(1/H₀) ∫₀ᵃ da′ / (a′ E(
 64-node Gauss–Legendre rule.
 """
 function age(c::AbstractCosmology, z::Number = 0; method = _AGE_RULE)
-    return _hubble_time_gyr(H0(c)) * _age_integral(c, z, method)
+    return _hubble_time_gyr(H₀(c)) * _age_integral(c, z, method)
 end
 
 """

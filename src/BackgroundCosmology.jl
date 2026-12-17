@@ -4,7 +4,7 @@ using FastGaussQuadrature: gausslegendre
 
 export AbstractCosmology, FlatLCDM, FlatWCDM, FlatW0WaCDM,
     cosmology,
-    H0, Ωₘ, E, hubble_parameter, w,
+    H₀, Ωₘ, E, hubble_parameter, w,
     hubble_distance,
     comoving_radial_distance, comoving_transverse_distance,
     angular_diameter_distance, luminosity_distance, distmod,

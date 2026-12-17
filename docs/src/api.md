@@ -12,7 +12,7 @@ FlatLCDM
 FlatWCDM
 FlatW0WaCDM
 cosmology
-H0
+H₀
 Ωₘ
 E
 hubble_parameter

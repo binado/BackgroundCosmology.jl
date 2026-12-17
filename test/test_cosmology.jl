@@ -28,7 +28,7 @@ end
 
 @testset "basic cosmology helpers" begin
     c = FlatLCDM(67.0, 0.315)
-    @test H0(c) == 67.0
+    @test H₀(c) == 67.0
     @test Ωₘ(c) == 0.315
 
     @test E(c, 0.0) ≈ 1.0
@@ -36,7 +36,7 @@ end
     @test hubble_parameter(c, 1.0) ≈ 67.0 * E(c, 1.0)
     @test comoving_radial_distance(c, 0.0) ≈ 0.0
 
-    # d_h = c / H0 in Mpc (speed of light in km/s over H0 in km/s/Mpc).
+    # d_h = c / H₀ in Mpc (speed of light in km/s over H₀ in km/s/Mpc).
     @test hubble_distance(c) ≈ 299792.458 / 67.0
 
     z = [0.0, 0.1, 0.2]
@@ -62,7 +62,7 @@ end
         end
     end
 
-    # Hand-checkable low-redshift limit: d_c ≈ c z / H0 · (1 - (1 + q0) z / 2 ...).
+    # Hand-checkable low-redshift limit: d_c ≈ c z / H₀ · (1 - (1 + q0) z / 2 ...).
     c = FlatLCDM(70.0, 0.3)
     @test luminosity_distance(c, 1.0e-4) ≈ 299792.458 / 70.0 * 1.0e-4 rtol = 1.0e-3
 
@@ -75,16 +75,16 @@ end
 
 @testset "cosmology construction" begin
     # Keyword constructor: the type follows the keywords that are given.
-    @test cosmology(; H0 = 67.0, Ωₘ = 0.315) == FlatLCDM(67.0, 0.315)
-    @test cosmology(; H0 = 67.0, Ωₘ = 0.315, w0 = -0.9) == FlatWCDM(67.0, 0.315, -0.9)
-    @test cosmology(; H0 = 67.0, Ωₘ = 0.315, w0 = -0.9, wa = 0.2) ==
+    @test cosmology(; H₀ = 67.0, Ωₘ = 0.315) == FlatLCDM(67.0, 0.315)
+    @test cosmology(; H₀ = 67.0, Ωₘ = 0.315, w0 = -0.9) == FlatWCDM(67.0, 0.315, -0.9)
+    @test cosmology(; H₀ = 67.0, Ωₘ = 0.315, w0 = -0.9, wa = 0.2) ==
         FlatW0WaCDM(67.0, 0.315, -0.9, 0.2)
     @test_throws ArgumentError cosmology(; wa = 0.2)
     @test cosmology() isa FlatLCDM{Float64, Float64}
-    @test @inferred(cosmology(; H0 = 67.0, Ωₘ = 0.315, w0 = -0.9)) isa FlatWCDM{Float64}
+    @test @inferred(cosmology(; H₀ = 67.0, Ωₘ = 0.315, w0 = -0.9)) isa FlatWCDM{Float64}
 
     # NamedTuple builders, used with sampler hyperparameters.
-    h_lcdm = (H0 = 67.0, Ωₘ = 0.315)
+    h_lcdm = (H₀ = 67.0, Ωₘ = 0.315)
     @test cosmology(FlatLCDM, h_lcdm) == FlatLCDM(67.0, 0.315)
     @test FlatLCDM(h_lcdm) == FlatLCDM(67.0, 0.315)
     @test cosmology(h_lcdm) == FlatLCDM(67.0, 0.315)

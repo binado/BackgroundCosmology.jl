@@ -3,7 +3,7 @@
 
 Hubble distance `c / H₀` in Mpc.
 """
-hubble_distance(c::AbstractCosmology) = SPEED_OF_LIGHT_KM_S / H0(c)
+hubble_distance(c::AbstractCosmology) = SPEED_OF_LIGHT_KM_S / H₀(c)
 
 """
     comoving_radial_distance(c, z) -> Number

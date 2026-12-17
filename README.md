@@ -4,10 +4,10 @@
 
 Flat FLRW background cosmology for gravitational-wave population work, with a
 [Cosmology.jl](https://github.com/JuliaAstro/Cosmology.jl)-style API and **no units**:
-`H0` is in km/s/Mpc, distances in Mpc, times in Gyr. Supports flat ΛCDM, wCDM and w0waCDM
+`H₀` is in km/s/Mpc, distances in Mpc, times in Gyr. Supports flat ΛCDM, wCDM and w0waCDM
 (no radiation, no curvature). `hubble_constant_si` and cosmic times convert with the LAL
 megaparsec (`LAL_PC_SI * 1e6`), the same value as astrogwb's `MPC_IN_METERS`. Comoving
-distances are `c / H0` in Mpc, so that conversion cancels.
+distances are `c / H₀` in Mpc, so that conversion cancels.
 
 By default all integrals use fixed-order Gauss–Legendre rules (FastGaussQuadrature), never
 adaptive quadrature, so [ForwardDiff](https://github.com/JuliaDiff/ForwardDiff.jl) duals
@@ -26,9 +26,9 @@ Pkg.add(url = "https://github.com/binado/BackgroundCosmology.jl")
 ```julia
 using BackgroundCosmology
 
-c = cosmology(; H0 = 67.0, Ωₘ = 0.315)             # FlatLCDM; Planck 2018 if no keywords
-c = cosmology(; H0 = 67.0, Ωₘ = 0.315, w0 = -0.9)  # FlatWCDM
-c = cosmology(; H0 = 67.0, Ωₘ = 0.315, w0 = -0.9, wa = 0.2)  # FlatW0WaCDM
+c = cosmology(; H₀ = 67.0, Ωₘ = 0.315)             # FlatLCDM; Planck 2018 if no keywords
+c = cosmology(; H₀ = 67.0, Ωₘ = 0.315, w0 = -0.9)  # FlatWCDM
+c = cosmology(; H₀ = 67.0, Ωₘ = 0.315, w0 = -0.9, wa = 0.2)  # FlatW0WaCDM
 
 E(c, 1.0)                        # H(z) / H₀
 luminosity_distance(c, 1.0)          # Mpc
@@ -51,7 +51,7 @@ redshift-population codes such as
 For sampler hyperparameters, build from a `NamedTuple` (extra keys are ignored):
 
 ```julia
-cosmology((H0 = 67.0, Ωₘ = 0.315, Ξ₀ = 1.2))   # FlatLCDM(67.0, 0.315)
+cosmology((H₀ = 67.0, Ωₘ = 0.315, Ξ₀ = 1.2))   # FlatLCDM(67.0, 0.315)
 ```
 
 ## Development
