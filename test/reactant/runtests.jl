@@ -18,6 +18,10 @@ const QUANTITIES = (
 scalar_quantities(c, z) = map(f -> f(c, z), QUANTITIES)
 changed_parameters(h) = map(x -> 0.95 * x, h)
 host_grid(c) = distance_and_volume_grid(c, [0.0, 0.1, 0.2])
+function solved_grid(c, z)
+    sol = solve(c; grid = z)
+    return (; distance = luminosity_distance(sol), volume = comoving_volume_element(sol), age = age(sol))
+end
 function constructor_values(C, h, z)
     extra = (; h..., ignored = 1.0)
     return (
@@ -96,10 +100,24 @@ end
         end
     end
 
-    # `solve` is not traced, not even grid-only (`interpolator = nothing`): it validates the
-    # grid element by element on the host (`_check_grid`), which Reactant rejects as scalar
-    # indexing of a traced array (checked with Reactant 0.2.294). Interpolated queries are
-    # out of scope too. Use `distance_and_volume_grid(c, z)` for traced grid evaluation.
+    @testset "native solution grid" begin
+        # Grid-only solutions trace; observables are called without `z` (the solution
+        # holds a copy of the grid, so the caller's own array is not `sol.grid`).
+        c = cosmology(last(MODELS))
+        z = collect(range(0.0, 2.0; length = 101))
+        c_ra = Reactant.to_rarray(c; track_numbers = true)
+        z_ra = Reactant.to_rarray(z)
+        compiled = @compile solved_grid(c_ra, z_ra)
+        test_grid(compiled(c_ra, z_ra), solved_grid(c, z))
+    end
+
+    @testset "host grids are still validated" begin
+        # The extension skips validation only for traced arrays.
+        c = cosmology()
+        @test_throws ArgumentError solve(c; grid = [0.2, 0.1])
+        @test_throws ArgumentError solve(c; grid = [0.0, -0.1])
+        @test_throws ArgumentError solve(c; grid = Float64[])
+    end
 
     @testset "grid tracing scales with array operations" begin
         c = Reactant.to_rarray(cosmology(); track_numbers = true)
