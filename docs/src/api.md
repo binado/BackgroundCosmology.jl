@@ -19,6 +19,17 @@ hubble_parameter
 w
 ```
 
+## Solving on a grid
+
+```@docs
+solve
+BackgroundSolver
+CosmologySolution
+CubicHermite
+LinearInterpolation
+interpolate
+```
+
 ## Distances and volumes
 
 ```@docs

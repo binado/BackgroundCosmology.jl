@@ -11,8 +11,8 @@ distances are `c / H₀` in Mpc, so that conversion cancels.
 
 By default all integrals use fixed-order Gauss–Legendre rules (FastGaussQuadrature), never
 adaptive quadrature, so [ForwardDiff](https://github.com/JuliaDiff/ForwardDiff.jl) duals
-propagate through every call; see [Choosing the quadrature method](#choosing-the-quadrature-method)
-to change that. Results match the Python `astrogwb` stack to rounding error.
+propagate through the calculation. See [Choosing the quadrature method](#choosing-the-quadrature-method)
+for alternatives.
 
 ## Installation
 
@@ -35,16 +35,39 @@ luminosity_distance(c, 1.0)          # Mpc
 comoving_radial_distance(c, 1.0)     # Mpc
 comoving_volume_element(c, 1.0)  # Mpc³ per steradian per unit redshift
 age(c), lookback_time(c, 1.0)    # Gyr
-
-# All-sky distances and volume on your own grid in a single pass
-z = collect(LinRange(0.0, 2.0, 101))
-grid = distance_and_volume_grid(c, z)
-# -> (; comoving_distance, luminosity_distance, differential_comoving_volume)
 ```
 
-`distance_and_volume_grid` returns the **all-sky** `dV_c/dz` (`4π × comoving_volume_element`,
-Mpc³ per unit redshift). The caller must supply a nonempty, non-negative, strictly
-increasing grid; the package does not validate it. The all-sky convention is what
+## Repeated queries
+
+Use the CommonSolve interface to tabulate distances and cosmic times once per
+cosmology. Pass the solution to the same observables you use for direct quadrature.
+
+```julia
+z = range(0.0, 2.0; length = 201)
+sol = solve(c; grid = z)
+
+luminosity_distance(sol)             # original grid, no interpolation
+luminosity_distance(sol, 1.235)      # scalar query
+lookback_time(sol, [0.25, 1.235])    # vector query
+age(sol, 0.0)                        # today, whereas age(sol) returns the grid
+
+using BackgroundCosmology: GaussLegendreRule
+alg = BackgroundSolver(; integrator = GaussLegendreRule(8),
+                         interpolator = LinearInterpolation())
+sol = solve(c, alg; grid = z)
+```
+
+The default solver uses four Gauss–Legendre nodes per interval and cubic Hermite
+interpolation of the radial distance and lookback integrals. Supply a nonempty,
+nonnegative, strictly increasing grid and leave it unchanged. Passing the original
+grid to an observable also skips interpolation. Integral queries must lie between
+zero and the final node. Check accuracy between nodes against direct quadrature
+when choosing the grid spacing.
+
+For distances and volumes alone, `distance_and_volume_grid(c, z)` skips the time
+calculation. If you already have a solution, `distance_and_volume_grid(sol)` reuses
+its distance integral. Both return **all-sky** `dV_c/dz` (`4π × comoving_volume_element`,
+Mpc³ per unit redshift). The all-sky convention is what
 redshift-population codes such as
 [GWDistributions.jl](https://github.com/binado/GWDistributions.jl) expect.
 
@@ -92,10 +115,11 @@ manually on that tag to publish its docs.
 
 ## Choosing the quadrature method
 
-Every integrating function (`comoving_radial_distance` and everything built on it,
-`distance_and_volume_grid`, `age`, `lookback_time`) takes a `method` keyword that is
+Direct calculations on a cosmology (`comoving_radial_distance` and everything built on it,
+`distance_and_volume_grid`, `age`, `lookback_time`) take a `method` keyword that is
 handed to `integrate(f, lo, hi, method)`. The change of variables and the grid structure
-stay inside the package; `method` only integrates a smooth 1-D function.
+stay inside the package. Use the same rule as `BackgroundSolver(integrator = rule)`
+for both cumulative integrals. The age today uses the default scalar age rule.
 
 ```julia
 using BackgroundCosmology

@@ -1,8 +1,10 @@
 module BackgroundCosmology
 
+import CommonSolve: solve
 using FastGaussQuadrature: gausslegendre
 
 export AbstractCosmology, FlatLCDM, FlatWCDM, FlatW0WaCDM,
+    BackgroundSolver, CosmologySolution, CubicHermite, LinearInterpolation, solve,
     cosmology,
     H₀, Ωₘ, E, hubble_parameter, w,
     hubble_distance,
@@ -14,12 +16,13 @@ export AbstractCosmology, FlatLCDM, FlatWCDM, FlatW0WaCDM,
     distance_and_volume_grid,
     integrate
 
-public GaussLegendreRule, METERS_PER_MPC
+public GaussLegendreRule, METERS_PER_MPC, interpolate
 
 include("conversion.jl")
 include("model.jl")
 include("quadrature.jl")
 include("distance.jl")
 include("time.jl")
+include("solution.jl")
 
 end # module

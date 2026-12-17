@@ -53,6 +53,15 @@ function integrate(f, lo::Number, hi::Number, rule::GaussLegendreRule)
     return half * acc
 end
 
+_interval_starts(grid) = vcat(zero.(grid[1:1]), grid[1:(end - 1)])
+
+function _cumulative_integral(f, lo, hi, method)
+    intervals = ((a, b) -> integrate(f, a, b, method)).(lo, hi)
+    # Materialize numeric-wrapper arrays before the scan, including on a host grid
+    # with traced cosmology parameters (whose intervals can be a Vector of wrappers).
+    return cumsum(identity.(intervals))
+end
+
 # Defaults, one per integrand (each is pinned against adaptive QuadGK in the tests).
 # The grid path matches astrogwb's composite rule (`GAUSS_LEGENDRE_ORDER = 4`: 4 nodes
 # per grid interval reach near machine precision for the smooth integrand 1/E(z)). The

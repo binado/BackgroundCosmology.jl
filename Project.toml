@@ -4,6 +4,7 @@ version = "0.4.0"
 authors = ["binado <bernardopveronese@gmail.com>"]
 
 [deps]
+CommonSolve = "38540f10-b2f7-11e9-35d8-d573e4eb0ff2"
 FastGaussQuadrature = "442a2c76-b920-505d-bb47-c5924d526838"
 
 [weakdeps]
@@ -14,6 +15,7 @@ BackgroundCosmologyIntegralsExt = "Integrals"
 
 [compat]
 Aqua = "0.8"
+CommonSolve = "0.2"
 FastGaussQuadrature = "1"
 ForwardDiff = "1"
 Integrals = "5"
