@@ -17,7 +17,7 @@ struct LinearInterpolation end
     interpolate(interpolator, z, z₀, z₁, y₀, y₁, m₀, m₁)
 
 Evaluate the interpolant at `z` within one interval `[z₀, z₁]`. Here `y₀` and
-`y₁` are the cumulative integral values and `m₀` and `m₁` are their exact
+`y₁` are the tabulated values and `m₀` and `m₁` are their
 derivatives at the endpoints. Define a method on your interpolator type to use
 it with [`BackgroundSolver`](@ref).
 """
@@ -63,8 +63,8 @@ on that grid, and `age_today` in Gyr.
 Distance, volume, and time functions accept the solution as their first argument.
 Omit the redshift or pass `sol.grid` to use the stored integral values. A scalar
 or vector of redshifts uses the chosen interpolator on `[0, last(sol.grid)]`.
-The functions `E`, `hubble_parameter`, and `w` evaluate the underlying cosmology
-at the requested redshifts.
+For built-in models, `E`, `hubble_parameter`, and `w` evaluate the underlying
+cosmology. Solutions converted with [`background`](@ref) interpolate `1/E`.
 """
 struct CosmologySolution{C, G, D, L, A, I, S, P}
     cosmology::C
@@ -78,6 +78,20 @@ struct CosmologySolution{C, G, D, L, A, I, S, P}
 end
 
 Base.broadcastable(sol::CosmologySolution) = Ref(sol)
+
+"""
+    background(sol::SymBoltz.CosmologySolution; grid, interpolator = CubicHermite())
+
+Tabulate an existing SymBoltz solution as a standalone [`CosmologySolution`](@ref).
+Supply a nonempty, strictly increasing grid of nonnegative redshifts within the
+original solution and leave it unmodified. The grid may start above zero.
+
+Redshift inversion and cosmic time integration happen during conversion.
+Subsequent queries use the stored radial distance, lookback time and inverse
+expansion rate on `[0, last(grid)]`. The result preserves spatial curvature.
+Model-specific parameters such as `Ωₘ` and `w` are not part of the table.
+"""
+function background end
 
 """
     solve(c::AbstractCosmology, alg::BackgroundSolver = BackgroundSolver(); grid)
@@ -107,7 +121,7 @@ function solve(
     )
 end
 
-function _sample_integral(sol, values, slopes, z::Number)
+function _sample(sol, values, slopes, z::Number, origin = nothing)
     grid = sol.grid
     0 <= z <= last(grid) || throw(DomainError(z, "redshift must be in [0, $(last(grid))]"))
     i = min(searchsortedlast(grid, z), length(grid) - 1)
@@ -115,7 +129,8 @@ function _sample_integral(sol, values, slopes, z::Number)
         # The origin is implicit when the first tabulated node is positive.
         z₁, y₁, m₁ = first(grid), first(values), first(slopes)
         iszero(z₁) && return y₁
-        return interpolate(sol.interpolator, z, zero(z₁), z₁, zero(y₁), y₁, one(m₁), m₁)
+        y₀, m₀ = isnothing(origin) ? (zero(y₁), one(m₁)) : origin
+        return interpolate(sol.interpolator, z, zero(z₁), z₁, y₀, y₁, m₀, m₁)
     end
     return interpolate(
         sol.interpolator, z, grid[i], grid[i + 1], values[i], values[i + 1],
@@ -123,9 +138,9 @@ function _sample_integral(sol, values, slopes, z::Number)
     )
 end
 
-function _sample_integral(sol, values, slopes, z::AbstractVector{<:Number})
+function _sample(sol, values, slopes, z::AbstractVector{<:Number}, origin = nothing)
     z === sol.grid && return values
-    return map(x -> _sample_integral(sol, values, slopes, x), z)
+    return map(x -> _sample(sol, values, slopes, x, origin), z)
 end
 
 H₀(sol::CosmologySolution) = H₀(sol.cosmology)
@@ -136,12 +151,14 @@ w(sol::CosmologySolution, z = sol.grid) = w.(sol.cosmology, z)
 hubble_parameter(sol::CosmologySolution) = hubble_parameter(sol, sol.grid)
 
 function comoving_radial_distance(sol::CosmologySolution, z = sol.grid)
-    integral = _sample_integral(sol, sol.distance_integral, sol.inv_E, z)
+    integral = _sample(sol, sol.distance_integral, sol.inv_E, z)
     return hubble_distance(sol) .* integral
 end
 
+_transverse_distance(sol::CosmologySolution, d_c) = d_c
+
 function comoving_transverse_distance(sol::CosmologySolution, z = sol.grid)
-    return comoving_radial_distance(sol, z)
+    return _transverse_distance(sol, comoving_radial_distance(sol, z))
 end
 
 angular_diameter_distance(sol::CosmologySolution) = angular_diameter_distance(sol, sol.grid)
@@ -161,11 +178,11 @@ end
 function distance_and_volume_grid(sol::CosmologySolution, z = sol.grid)
     d_h = hubble_distance(sol)
     d_c = comoving_radial_distance(sol, z)
-    return _distance_and_volume_grid(z, d_h, d_c, _inv_E(sol, z))
+    return _distance_and_volume_grid(z, d_h, d_c, _inv_E(sol, z), _transverse_distance(sol, d_c))
 end
 
 function lookback_time(sol::CosmologySolution, z = sol.grid)
-    integral = _sample_integral(sol, sol.lookback_integral, sol.lookback_slopes, z)
+    integral = _sample(sol, sol.lookback_integral, sol.lookback_slopes, z)
     return _hubble_time_gyr(H₀(sol)) .* integral
 end
 

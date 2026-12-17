@@ -5,7 +5,7 @@ using FastGaussQuadrature: gausslegendre
 
 export AbstractCosmology, FlatLCDM, FlatWCDM, FlatW0WaCDM,
     BackgroundSolver, CosmologySolution, CubicHermite, LinearInterpolation, solve,
-    cosmology,
+    cosmology, background,
     H₀, Ωₘ, E, hubble_parameter, w,
     hubble_distance,
     comoving_radial_distance, comoving_transverse_distance,

@@ -81,8 +81,10 @@ cosmology((H₀ = 67.0, Ωₘ = 0.315, Ξ₀ = 1.2))   # FlatLCDM(67.0, 0.315)
 
 With SymBoltz 2.3 installed, `import SymBoltz` activates an optional extension.
 Pass a SymBoltz solution directly to `luminosity_distance(sol, z)`, `age(sol, z)`,
-or `distance_and_volume_grid(sol, z)`. Both backends accept explicit redshifts
-and use the same units. See the [background solution interface](docs/src/interface.md)
+or `distance_and_volume_grid(sol, z)`. For repeated queries, use
+`bg = background(sol; grid = z)` to cache a SymBoltz solution on your redshift
+grid. Calls such as `luminosity_distance(bg, 1.235)` then use interpolation
+without further redshift inversion. See the [background solution interface](docs/src/interface.md)
 for an example and the five methods needed to support another solver.
 
 ## Development

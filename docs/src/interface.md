@@ -19,7 +19,7 @@ observed_rate(sol, [0.2, 0.5, 1.0], z -> 1e-9 * (1 + z)^2)
 ## SymBoltz.jl
 
 Install SymBoltz 2.3 or later in the 2.x series alongside BackgroundCosmology.
-Import it by name because both packages export `CosmologySolution`.
+Import it by name because both packages export `CosmologySolution` and `background`.
 The extension loads automatically. Each package keeps its own model construction
 and numerical solver.
 
@@ -46,8 +46,31 @@ evolution, neglecting the short interval before the default initial time.
 
 The table evaluates the radial distance and expansion rate together, so
 SymBoltz only has to find the conformal times for the requested redshifts once.
-Its differential volume covers the full sky. The native solver's grid shortcuts
-such as `age(sol)` are specific to solutions produced by BackgroundCosmology.
+Its differential volume covers the full sky.
+
+### Cache repeated SymBoltz queries
+
+For repeated queries, convert the solved background once per cosmology.
+The conversion finds the conformal time of each grid node and computes the
+cosmic times up front. The resulting table contains only numerical data.
+
+```julia
+grid = range(0.0, 3.0; length = 301)
+bg = background(sol; grid)
+luminosity_distance(bg)               # all grid nodes
+age(bg, 0.0)                           # today
+comoving_volume_element(bg, [0.123, 1.235])
+```
+
+Queries reuse the radial and lookback integrals and the inverse expansion rate
+without calling SymBoltz again. Cubic Hermite interpolation uses the integrands
+as slopes for the two integrals and estimates slopes for `1/E` from adjacent
+samples. Pass `interpolator = LinearInterpolation()` for linear interpolation.
+Choose a grid covering your queries, leave it unchanged, and check accuracy
+between nodes against the original solution. Accuracy also depends on the
+SymBoltz solve. For a tighter reference, use
+`solve(prob; bgreltol = 1e-10, bgabstol = 1e-12)` before converting.
+Keep the original SymBoltz solution for model-specific quantities and perturbations.
 
 ## Implementing a background
 

@@ -3,6 +3,34 @@ using BackgroundCosmology
 using BackgroundCosmology: GaussLegendreRule
 import SymBoltz as SB
 
+function test_background(sol)
+    grid = range(0.0, 2.0; length = 201)
+    bg = background(sol; grid)
+    @test bg isa CosmologySolution
+    @test bg.grid === grid
+    @test H₀(bg) == H₀(sol)
+    @test age(bg, 0.0) ≈ age(sol, 0.0)
+    @test E(bg) ≈ E(sol, grid)
+    @test lookback_time(bg) ≈ lookback_time(sol, grid)
+    @test luminosity_distance(bg) ≈ luminosity_distance(sol, grid)
+    @test distance_and_volume_grid(bg) == distance_and_volume_grid(bg, grid)
+    z = [1.726, 0.123, 0.754, 0.123]
+    for f in (
+            E, hubble_parameter, hubble_distance, comoving_radial_distance,
+            comoving_transverse_distance, luminosity_distance, angular_diameter_distance,
+            distmod, comoving_volume, comoving_volume_element, age, lookback_time,
+        )
+        @test f(bg, first(z)) ≈ first(f(bg, z))
+        @test all(isapprox.(f(bg, z), f(sol, z); rtol = 1.0e-6))
+    end
+    table = distance_and_volume_grid(bg, z)
+    @test table.luminosity_distance ≈ luminosity_distance(bg, z)
+    @test table.differential_comoving_volume ≈ 4π .* comoving_volume_element(bg, z)
+    @test_throws DomainError E(bg, 2.1)
+    @test_throws DomainError age(bg, -0.1)
+    return
+end
+
 @testset "SymBoltz background" begin
     M = SB.RMΛ()
     Ωm, Ωr = 0.3, 1.0e-5
@@ -43,6 +71,13 @@ import SymBoltz as SB
     @test table.comoving_distance ≈ d rtol = 1.0e-6
     @test table.luminosity_distance ≈ (1 .+ z) .* d rtol = 1.0e-6
     @test table.differential_comoving_volume ≈ 4π .* comoving_volume_element(sol, z)
+    test_background(sol)
+
+    linear = background(sol; grid = [0.1, 0.3, 1.0], interpolator = LinearInterpolation())
+    @test E(linear, 0.0) == 1
+    @test inv(E(linear, 0.05)) ≈ (1 + inv(E(sol, 0.1))) / 2
+    @test lookback_time(linear, 0.2) ≈ sum(lookback_time(sol, [0.1, 0.3])) / 2
+    @test comoving_radial_distance(linear, 0.05) ≈ comoving_radial_distance(sol, 0.1) / 2
 end
 
 @testset "Curved geometry" begin
@@ -51,7 +86,7 @@ end
     Ωk = 0.1
     pars = Dict(M.m.Ω₀ => 0.3, M.r.Ω₀ => 1.0e-5, M.g.h => 0.7, M.r.T₀ => 2.7255, M.K.Ω₀ => Ωk)
     prob = SB.CosmologyProblem(M, pars; pt = false)
-    sol = solve(prob)
+    sol = solve(prob; bgreltol = 1.0e-10, bgabstol = 1.0e-12)
     z = [0.5, 1.0]
     d_h = hubble_distance(sol)
     table = distance_and_volume_grid(sol, z)
@@ -61,4 +96,5 @@ end
     @test table.luminosity_distance ≈ (1 .+ z) .* d_m
     @test table.differential_comoving_volume ≈ 4π .* d_m .^ 2 .* hubble_distance(sol, z)
     @test comoving_volume(sol, z) ≈ π * (d_h / sqrt(Ωk))^3 .* (sinh.(2 .* x) .- 2 .* x)
+    test_background(sol)
 end

@@ -23,6 +23,7 @@ w
 
 ```@docs
 solve
+background
 BackgroundSolver
 CosmologySolution
 CubicHermite
