@@ -2,7 +2,7 @@
 
 BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) with a
 [Cosmology.jl](https://github.com/JuliaAstro/Cosmology.jl)-style API and **no units**:
-`H0` in km/s/Mpc, distances in Mpc, times in Gyr.
+`H₀` in km/s/Mpc, distances in Mpc, times in Gyr.
 
 - Layout: `src/model.jl` (types, `cosmology` builders, `E`/`H`/`w`), `src/quadrature.jl`
   (fixed Gauss–Legendre rules from FastGaussQuadrature), `src/distance.jl`, `src/time.jl`

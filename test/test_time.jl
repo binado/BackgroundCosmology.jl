@@ -3,10 +3,10 @@ using BackgroundCosmology
 using Test
 
 # Closed form for flat ΛCDM: t(a) = 2 / (3 H₀ √ΩΛ) · asinh(√(ΩΛ/Ωₘ) a^{3/2}).
-function lcdm_age_gyr(H0, Ωₘ, z)
+function lcdm_age_gyr(H₀, Ωₘ, z)
     ΩΛ = 1 - Ωₘ
     a = inv(1 + z)
-    hubble_time_gyr = BackgroundCosmology._hubble_time_gyr(H0)
+    hubble_time_gyr = BackgroundCosmology._hubble_time_gyr(H₀)
     return hubble_time_gyr * 2 / (3 * sqrt(ΩΛ)) * asinh(sqrt(ΩΛ / Ωₘ) * a^(3 / 2))
 end
 

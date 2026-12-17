@@ -2,47 +2,47 @@
     AbstractCosmology
 
 Abstract supertype for flat FLRW cosmologies without radiation. All quantities are plain
-numbers: `H0` in km/s/Mpc, distances in Mpc, times in Gyr.
+numbers: `H₀` in km/s/Mpc, distances in Mpc, times in Gyr.
 """
 abstract type AbstractCosmology end
 
 """
-    FlatLCDM(H0, Ωₘ)
+    FlatLCDM(H₀, Ωₘ)
 
 Flat ΛCDM cosmology (`w = -1`, radiation-free).
 """
-struct FlatLCDM{TH0 <: Number, TΩₘ <: Number} <: AbstractCosmology
-    H0::TH0
+struct FlatLCDM{TH₀ <: Number, TΩₘ <: Number} <: AbstractCosmology
+    H₀::TH₀
     Ωₘ::TΩₘ
 end
 
 """
-    FlatWCDM(H0, Ωₘ, w0)
+    FlatWCDM(H₀, Ωₘ, w0)
 
 Flat wCDM cosmology with constant dark-energy equation of state `w0`.
 """
-struct FlatWCDM{TH0 <: Number, TΩₘ <: Number, Tw0 <: Number} <: AbstractCosmology
-    H0::TH0
+struct FlatWCDM{TH₀ <: Number, TΩₘ <: Number, Tw0 <: Number} <: AbstractCosmology
+    H₀::TH₀
     Ωₘ::TΩₘ
     w0::Tw0
 end
 
 """
-    FlatW0WaCDM(H0, Ωₘ, w0, wa)
+    FlatW0WaCDM(H₀, Ωₘ, w0, wa)
 
 Flat w0waCDM (CPL) cosmology: `w(z) = w0 + wa·z/(1+z)`.
 """
-struct FlatW0WaCDM{TH0 <: Number, TΩₘ <: Number, Tw0 <: Number, Twa <: Number} <: AbstractCosmology
-    H0::TH0
+struct FlatW0WaCDM{TH₀ <: Number, TΩₘ <: Number, Tw0 <: Number, Twa <: Number} <: AbstractCosmology
+    H₀::TH₀
     Ωₘ::TΩₘ
     w0::Tw0
     wa::Twa
 end
 
-"""    H0(c) -> Number
+"""    H₀(c) -> Number
 
 Present-day Hubble parameter in km/s/Mpc."""
-H0(c::AbstractCosmology) = c.H0
+H₀(c::AbstractCosmology) = c.H₀
 
 """    Ωₘ(c) -> Number
 
@@ -52,7 +52,7 @@ Present-day matter density parameter."""
 Base.broadcastable(c::AbstractCosmology) = Ref(c)
 
 """
-    cosmology(; H0 = 67.66, Ωₘ = 0.30966, w0 = nothing, wa = nothing)
+    cosmology(; H₀ = 67.66, Ωₘ = 0.30966, w0 = nothing, wa = nothing)
 
 Build a flat cosmology. The type follows which keywords are given: neither `w0` nor `wa`
 → [`FlatLCDM`](@ref); `w0` only → [`FlatWCDM`](@ref); both → [`FlatW0WaCDM`](@ref).
@@ -65,14 +65,14 @@ Build from a hyperparameter `NamedTuple`; fields beyond those of `C` are ignored
 `C`, the type is inferred from the keys (`:wa` → `FlatW0WaCDM`, `:w0` → `FlatWCDM`, else
 `FlatLCDM`).
 """
-function cosmology(; H0 = 67.66, Ωₘ = 0.30966, w0 = nothing, wa = nothing)
-    return _cosmology(H0, Ωₘ, w0, wa)
+function cosmology(; H₀ = 67.66, Ωₘ = 0.30966, w0 = nothing, wa = nothing)
+    return _cosmology(H₀, Ωₘ, w0, wa)
 end
 
-_cosmology(H0, Ωₘ, ::Nothing, ::Nothing) = FlatLCDM(H0, Ωₘ)
-_cosmology(H0, Ωₘ, w0::Number, ::Nothing) = FlatWCDM(H0, Ωₘ, w0)
-_cosmology(H0, Ωₘ, w0::Number, wa::Number) = FlatW0WaCDM(H0, Ωₘ, w0, wa)
-function _cosmology(H0, Ωₘ, ::Nothing, ::Number)
+_cosmology(H₀, Ωₘ, ::Nothing, ::Nothing) = FlatLCDM(H₀, Ωₘ)
+_cosmology(H₀, Ωₘ, w0::Number, ::Nothing) = FlatWCDM(H₀, Ωₘ, w0)
+_cosmology(H₀, Ωₘ, w0::Number, wa::Number) = FlatW0WaCDM(H₀, Ωₘ, w0, wa)
+function _cosmology(H₀, Ωₘ, ::Nothing, ::Number)
     throw(ArgumentError("`wa` requires `w0` to be given"))
 end
 
@@ -121,4 +121,4 @@ end
 
 Hubble parameter `H(z)` in km/s/Mpc.
 """
-hubble_parameter(c::AbstractCosmology, z::Number) = H0(c) * E(c, z)
+hubble_parameter(c::AbstractCosmology, z::Number) = H₀(c) * E(c, z)
