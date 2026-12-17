@@ -23,11 +23,9 @@ w
 
 ```@docs
 solve
-background
 BackgroundSolver
 CosmologySolution
 BackgroundCosmology.hermite_interpolator
-BackgroundCosmology.pchip_interpolator
 ```
 
 ## Distances and volumes

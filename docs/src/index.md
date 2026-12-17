@@ -19,5 +19,4 @@ sol = solve(c; grid = range(0.0, 3.0; length = 301))
 ```
 
 - [Getting Started](getting-started.md) covers installation, models, and worked examples.
-- [Background solution interface](interface.md) covers SymBoltz and other solvers.
 - [API Reference](api.md) describes the public types and functions.

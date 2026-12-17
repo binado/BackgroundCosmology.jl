@@ -23,7 +23,3 @@ test:
 # Opt-in Reactant CPU tests in their own environment.
 test-reactant:
     julia +1.12 --startup-file=no --project=test/reactant -e 'using Pkg; Pkg.instantiate(); include("test/reactant/runtests.jl")'
-
-# Test the optional SymBoltz integration without adding it to the base test environment.
-test-symboltz:
-    julia +1.12 --startup-file=no --project=test/symboltz -e 'using Pkg; Pkg.instantiate(); include("test/symboltz/runtests.jl")'

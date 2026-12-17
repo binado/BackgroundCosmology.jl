@@ -4,7 +4,7 @@ using Integrals
 using Test
 
 import DataInterpolations as DI
-using BackgroundCosmology: hermite_interpolator, pchip_interpolator
+using BackgroundCosmology: hermite_interpolator
 
 linear_interpolator(z, y, _) = DI.LinearInterpolation(y, z)
 left_endpoint(z, y, _) = DI.ConstantInterpolation(y, z; dir = :left)
@@ -120,7 +120,7 @@ left_endpoint(z, y, _) = DI.ConstantInterpolation(y, z; dir = :left)
         fine = range(0.3, 3.0; length = 28)
         zq = [0.35, 0.77, 1.9]
         exact = comoving_radial_distance.(c, zq)
-        for itp in (hermite_interpolator, pchip_interpolator, (z, y, _) -> DI.CubicSpline(y, z))
+        for itp in (hermite_interpolator, (z, y, _) -> DI.PCHIPInterpolation(y, z), (z, y, _) -> DI.CubicSpline(y, z))
             sol = solve(c, BackgroundSolver(; interpolator = itp); grid = fine)
             @test comoving_radial_distance(sol, zq) ≈ exact rtol = 1.0e-3
             @test comoving_radial_distance(sol, 0.0) == 0
@@ -142,28 +142,4 @@ left_endpoint(z, y, _) = DI.ConstantInterpolation(y, z; dir = :left)
                 ForwardDiff.derivative(z -> f(c, z), 1.234) rtol = 1.0e-6
         end
     end
-end
-
-# Only the five background primitives are needed by the generic observables.
-struct ExampleBackground end
-BackgroundCosmology.H₀(::ExampleBackground) = 70.0
-BackgroundCosmology.E(::ExampleBackground, z) = 1 .+ z
-BackgroundCosmology.comoving_radial_distance(::ExampleBackground, z) = 10 .* z
-BackgroundCosmology.comoving_transverse_distance(::ExampleBackground, z) = 12 .* z
-BackgroundCosmology.age(::ExampleBackground, z) = 14 ./ (1 .+ z)
-
-@testset "Background interface" begin
-    sol = ExampleBackground()
-    for z in (1.0, [0.5, 1.0])
-        @test hubble_parameter(sol, z) == 70 .* (1 .+ z)
-        @test hubble_distance(sol, z) == (299792.458 / 70) ./ (1 .+ z)
-        @test angular_diameter_distance(sol, z) == 12 .* z ./ (1 .+ z)
-        @test luminosity_distance(sol, z) == 12 .* z .* (1 .+ z)
-        @test lookback_time(sol, z) == 14 .- age(sol, z)
-    end
-    z = [0.5, 1.0]
-    table = distance_and_volume_grid(sol, z)
-    @test table.comoving_distance == 10 .* z
-    @test table.luminosity_distance == luminosity_distance(sol, z)
-    @test table.differential_comoving_volume ≈ 4π .* comoving_volume_element(sol, z)
 end

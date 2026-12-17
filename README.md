@@ -81,16 +81,6 @@ For sampler hyperparameters, build from a `NamedTuple` (extra keys are ignored):
 cosmology((H₀ = 67.0, Ωₘ = 0.315, Ξ₀ = 1.2))   # FlatLCDM(67.0, 0.315)
 ```
 
-## SymBoltz.jl
-
-With SymBoltz 2.3 installed, `import SymBoltz` activates an optional extension.
-Pass a SymBoltz solution directly to `luminosity_distance(sol, z)`, `age(sol, z)`,
-or `distance_and_volume_grid(sol, z)`. For repeated queries, use
-`bg = background(sol; grid = z)` to cache a SymBoltz solution on your redshift
-grid. Calls such as `luminosity_distance(bg, 1.235)` then use interpolation
-(cubic Hermite for the integrals, PCHIP for `1/E`) without further redshift inversion. See the [background solution interface](docs/src/interface.md)
-for an example and the five methods needed to support another solver.
-
 ## Development
 
 ```
@@ -98,7 +88,6 @@ just install-runic   # once
 just fmt             # format with Runic
 just test            # Pkg.test() on Julia 1.12
 just test-reactant   # opt-in Reactant CPU tests (installs a separate environment)
-just test-symboltz   # opt-in background checks against SymBoltz
 ```
 
 ### Build the documentation

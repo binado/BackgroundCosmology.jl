@@ -1,10 +1,9 @@
 """
     hubble_distance(c) -> Number
-    hubble_distance(sol, z) -> Number or vector
 
-Hubble distance `c / H₀` in Mpc. With a redshift, return `c / H(z)` in Mpc.
+Hubble distance `c / H₀` in Mpc.
 """
-hubble_distance(c) = SPEED_OF_LIGHT_KM_S / H₀(c)
+hubble_distance(c::AbstractCosmology) = SPEED_OF_LIGHT_KM_S / H₀(c)
 
 """
     comoving_radial_distance(c, z) -> Number
@@ -26,8 +25,8 @@ end
 """
     comoving_transverse_distance(c, z) -> Number
 
-Transverse comoving distance `D_M` in Mpc. For the built-in flat models this
-equals [`comoving_radial_distance`](@ref).
+Transverse comoving distance in Mpc. The models are flat, so this is
+[`comoving_radial_distance`](@ref).
 """
 function comoving_transverse_distance(c::AbstractCosmology, z::Number; kwargs...)
     return comoving_radial_distance(c, z; kwargs...)
@@ -36,7 +35,7 @@ end
 """
     angular_diameter_distance(c, z) -> Number
 
-Angular-diameter distance `D_M / (1 + z)` in Mpc.
+Angular-diameter distance `d_c / (1 + z)` in Mpc.
 """
 function angular_diameter_distance(c::AbstractCosmology, z::Number; kwargs...)
     return comoving_transverse_distance(c, z; kwargs...) / (1 + z)
@@ -45,7 +44,7 @@ end
 """
     luminosity_distance(c, z) -> Number
 
-Luminosity distance `(1 + z) D_M` in Mpc.
+Luminosity distance `(1 + z) d_c` in Mpc.
 """
 function luminosity_distance(c::AbstractCosmology, z::Number; kwargs...)
     return (1 + z) * comoving_transverse_distance(c, z; kwargs...)
@@ -63,8 +62,7 @@ end
 """
     comoving_volume(c, z) -> Number
 
-Full-sky comoving volume out to redshift `z`, in Mpc³. For flat models it is
-`4π d_c³ / 3`.
+Full-sky comoving volume `4π d_c³ / 3` out to redshift `z`, in Mpc³.
 """
 function comoving_volume(c::AbstractCosmology, z::Number; kwargs...)
     return 4π / 3 * comoving_transverse_distance(c, z; kwargs...)^3
@@ -73,7 +71,7 @@ end
 """
     comoving_volume_element(c, z) -> Number
 
-Comoving volume element **per steradian**, `dV_c/dz/dΩ = (c/H₀) D_M² / E(z)`, in
+Comoving volume element **per steradian**, `dV_c/dz/dΩ = (c/H₀) d_c² / E(z)`, in
 Mpc³ sr⁻¹ (same convention as Cosmology.jl). Multiply by `4π` for the all-sky value, which
 is what [`distance_and_volume_grid`](@ref) tabulates.
 """
@@ -84,7 +82,6 @@ end
 """
     distance_and_volume_grid(c::AbstractCosmology, z; method = GaussLegendreRule(4))
     distance_and_volume_grid(sol::CosmologySolution, z = sol.grid)
-    distance_and_volume_grid(sol, z)
         -> (; comoving_distance, luminosity_distance, differential_comoving_volume)
 
 Tabulate three distance quantities on `z` in a single pass, sharing one `1/E(z)`
@@ -102,9 +99,8 @@ path for models that already evaluate and normalize quantities on a redshift gri
 scalar functions use a single 40-node rule over `[0, z]` instead.
 
 Pass a solution from [`solve`](@ref) to reuse its cumulative distance integral.
-The native solver uses the stored values on its grid and interpolates elsewhere.
-Other solvers take explicit redshifts. The returned `comoving_distance` is radial,
-while luminosity distance and differential volume use the transverse distance.
+This uses the stored values on the native grid and interpolates the integral at other
+redshifts before evaluating luminosity distance and differential volume.
 
 Takes the grid **array**, not `(z_min, z_max, n)`, so the caller's grid is the grid used
 — there is no way for tabulation and interpolation to disagree about nodes. The grid must
@@ -124,10 +120,10 @@ function distance_and_volume_grid(
     return _distance_and_volume_grid(z, d_h, d_c, inv_E)
 end
 
-function _distance_and_volume_grid(z, d_h, d_c, inv_E, d_m = d_c)
+function _distance_and_volume_grid(z, d_h, d_c, inv_E)
     return (;
         comoving_distance = d_c,
-        luminosity_distance = (1 .+ z) .* d_m,
-        differential_comoving_volume = @. 4π * d_h * d_m^2 * inv_E
+        luminosity_distance = (1 .+ z) .* d_c,
+        differential_comoving_volume = @. 4π * d_h * d_c^2 * inv_E
     )
 end
