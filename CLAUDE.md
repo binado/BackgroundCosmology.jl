@@ -8,7 +8,8 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
   (fixed Gauss–Legendre rules from FastGaussQuadrature), `src/distance.jl`, `src/time.jl`
   (`age`, `lookback_time`), `src/conversion.jl`, `src/solution.jl` (`solve`/`BackgroundSolver`/
   `CosmologySolution`: the two cumulative integrals tabulated on a grid; `E`, `w`, `1/E` stay
-  exact), and `ext/BackgroundCosmologyDataInterpolationsExt.jl`.
+  exact), `ext/BackgroundCosmologyDataInterpolationsExt.jl`, and
+  `ext/BackgroundCosmologyReactantExt.jl` (skips `_check_grid` for `Reactant.TracedRArray{<:Any,1}`).
 - Interpolation is our own interface with no hard dependency: `BackgroundSolver(interpolator = m)`
   calls the public `interpolant(m, z, y, dydx)`, which returns a ForwardDiff-compatible callable.
   The default `interpolator = nothing` is grid-only (off-grid queries throw). The
@@ -17,8 +18,9 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
   `LinearInterpolation`); never add methods to DataInterpolations' own functions. Range
   checks (`DomainError` outside `[0, last(grid)]`) stay in package code.
 - Reactant: direct evaluations and `distance_and_volume_grid(c, z)` trace (opt-in suite in
-  `test/reactant`). `solve` does not, even grid-only (host grid validation), and interpolated
-  paths are not Reactant-compatible; do not claim more than the suite verifies.
+  `test/reactant`). Grid-only `solve` traces via the Reactant extension (traced grids are not
+  validated; call observables as `f(sol)`, since `solve` copies the grid). Interpolated paths
+  are not Reactant-compatible; do not claim more than the suite verifies.
 - Default quadrature is fixed-order Gauss–Legendre, never adaptive, so ForwardDiff duals
   propagate through every call. Every integral goes through the dispatchable
   `integrate(f, lo, hi, method)` (`src/quadrature.jl`) and the integrating functions take a

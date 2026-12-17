@@ -99,9 +99,12 @@ slope at the origin is lost. To use another package or your own scheme, add a me
 [`BackgroundCosmology.interpolant`](@ref) for your type.
 
 [Reactant.jl](https://github.com/EnzymeAD/Reactant.jl) compilation is supported for direct
-evaluations and [`distance_and_volume_grid`](@ref), not for `solve`: interpolated queries are
-not Reactant-compatible, and the grid-only path does not trace either because the grid is
-validated on the host.
+evaluations, [`distance_and_volume_grid`](@ref) and grid-only solutions (`interpolator =
+nothing`), the latter through a package extension. A traced grid is not validated, so the
+caller must pass a nonempty, finite, nonnegative, strictly increasing grid. `solve` stores a
+copy of the grid: call grid observables as `f(sol)` with no `z` (or `sol.grid`) rather than
+with your own array. Interpolated queries and redshifts off the stored grid are not
+Reactant-compatible.
 
 The integrator controls quadrature on each interval, and you can reuse the same algorithm
 across models. After loading Integrals.jl, you can also supply

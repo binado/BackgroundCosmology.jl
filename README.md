@@ -189,10 +189,21 @@ grids so interval integration and the cumulative sum compile as array operations
 Prefix sums may reassociate additions, so grid results agree to floating-point rounding
 rather than bit for bit.
 
-`solve` and `CosmologySolution` are not covered. Interpolated queries (any redshift off the
-stored grid) are not Reactant-compatible, and even the grid-only path (`interpolator =
-nothing`) does not trace today because `solve` validates the grid element by element on the
-host. Use `distance_and_volume_grid(c, z)` under Reactant.
+Grid-only solutions (`solve(c; grid = z)` with the default `interpolator = nothing`) also
+trace, through `BackgroundCosmologyReactantExt`. While tracing, the grid cannot be
+inspected on the host, so it is not validated (nonempty, finite, nonnegative, strictly
+increasing): you are responsible for passing a valid grid. Host arrays and ranges are still
+validated. `solve` stores a copy of the grid, so call grid observables as `f(sol)` with no
+redshift argument (or `sol.grid`), not with your own array. Interpolated queries (any
+redshift off the stored grid, or an `interpolator`) are not Reactant-compatible.
+
+```julia
+function distances(c, z)
+    sol = solve(c; grid = z)
+    return luminosity_distance(sol)
+end
+@compile distances(c, z_grid)
+```
 
 Verified with Julia 1.12.7 and Reactant 0.2.294 on CPU with Float64 calculations.
 The opt-in test suite covers all three models,
