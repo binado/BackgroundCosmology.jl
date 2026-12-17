@@ -18,10 +18,6 @@ const QUANTITIES = (
 scalar_quantities(c, z) = map(f -> f(c, z), QUANTITIES)
 changed_parameters(h) = map(x -> 0.95 * x, h)
 host_grid(c) = distance_and_volume_grid(c, [0.0, 0.1, 0.2])
-function solved_grid(c, z)
-    sol = solve(c; grid = z)
-    return (; distance = luminosity_distance(sol), volume = comoving_volume_element(sol, z), age = age(sol))
-end
 function constructor_values(C, h, z)
     extra = (; h..., ignored = 1.0)
     return (
@@ -100,14 +96,9 @@ end
         end
     end
 
-    @testset "native solution grid" begin
-        c = cosmology(last(MODELS))
-        z = collect(range(0.0, 2.0; length = 101))
-        c_ra = Reactant.to_rarray(c; track_numbers = true)
-        z_ra = Reactant.to_rarray(z)
-        compiled = @compile solved_grid(c_ra, z_ra)
-        test_grid(compiled(c_ra, z_ra), solved_grid(c, z))
-    end
+    # `solve` (CosmologySolution) is deliberately not traced: it builds DataInterpolations.jl
+    # interpolants and validates the grid on the host, which Reactant cannot compile. Use
+    # `distance_and_volume_grid(c, z)` for traced grid evaluation.
 
     @testset "grid tracing scales with array operations" begin
         c = Reactant.to_rarray(cosmology(); track_numbers = true)

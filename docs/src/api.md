@@ -26,9 +26,8 @@ solve
 background
 BackgroundSolver
 CosmologySolution
-CubicHermite
-LinearInterpolation
-interpolate
+BackgroundCosmology.hermite_interpolator
+BackgroundCosmology.pchip_interpolator
 ```
 
 ## Distances and volumes

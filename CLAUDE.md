@@ -6,7 +6,11 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
 
 - Layout: `src/model.jl` (types, `cosmology` builders, `E`/`H`/`w`), `src/quadrature.jl`
   (fixed Gauss–Legendre rules from FastGaussQuadrature), `src/distance.jl`, `src/time.jl`
-  (`age`, `lookback_time`), `src/conversion.jl`.
+  (`age`, `lookback_time`), `src/conversion.jl`, `src/interface.jl` (generic observables
+  for any background solution), `src/solution.jl` (`solve`/`BackgroundSolver`/
+  `CosmologySolution`: tabulated integrals queried through DataInterpolations.jl interpolants;
+  the `interpolator` is a function `(z, y, dydx) -> callable`), and
+  `ext/BackgroundCosmologySymBoltzExt.jl` (SymBoltz solutions and `background`).
 - Default quadrature is fixed-order Gauss–Legendre, never adaptive, so ForwardDiff duals
   propagate through every call. Every integral goes through the dispatchable
   `integrate(f, lo, hi, method)` (`src/quadrature.jl`) and the integrating functions take a

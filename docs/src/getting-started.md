@@ -49,29 +49,33 @@ times = lookback_time(sol, [0.31, 1.235, 2.0])   # arbitrary query order
 
 With a solution, omitting the redshift selects the original grid. In particular,
 `age(sol)` returns a vector and `age(sol, 0)` returns the age today. Passing the
-original grid object also skips interpolation. Treat the grid as read-only.
+stored grid (`sol.grid`) also skips interpolation. The solution keeps its own copy of the grid.
 
 The solution tabulates the integrals of `1/E(z)` and `1/((1+z) E(z))` from zero.
 It computes today's age once with [`age`](@ref) and subtracts the lookback time
 to get the age at each redshift. Distances and volumes use the same radial
 integral, so their algebraic relationships hold between nodes.
 
-Supply a nonempty, strictly increasing grid of nonnegative redshifts. The
-integrals vanish at zero even if the first node is positive. Queries for these
-integrals outside `[0, last(grid)]` raise a `DomainError`.
+Supply a nonempty, strictly increasing grid of finite, nonnegative redshifts;
+otherwise [`solve`](@ref) throws an `ArgumentError` naming the offending node. The
+integrals vanish at zero even if the first node is positive: the origin is
+prepended explicitly to the table handed to the interpolator. Queries
+(a scalar, any element of a vector, or `NaN`) outside `[0, last(grid)]` raise a `DomainError`.
 
 ### Choose an algorithm
 
 [`BackgroundSolver`](@ref) defaults to four Gauss–Legendre nodes per interval
-and cubic Hermite interpolation with analytic endpoint derivatives. The
+and a cubic Hermite spline from [DataInterpolations.jl](https://github.com/SciML/DataInterpolations.jl)
+built from the exact derivatives of each integral. The
 integrator controls quadrature on each interval. Grid spacing also controls
 interpolation error, so check off-grid accuracy against a direct evaluation.
 
 ```@example basics
 using BackgroundCosmology: GaussLegendreRule
+import DataInterpolations
 
 alg = BackgroundSolver(; integrator = GaussLegendreRule(8),
-                         interpolator = LinearInterpolation())
+                         interpolator = (z, y, dydx) -> DataInterpolations.LinearInterpolation(y, z))
 linear = solve(c, alg; grid)
 zq = 1.235
 (; direct = luminosity_distance(c, zq),
@@ -81,7 +85,16 @@ zq = 1.235
 
 You can reuse the same algorithm across models. After loading Integrals.jl,
 you can also supply `integrator = (QuadGKJL(), (; reltol = 1e-12))`.
-To add an interpolation strategy, implement [`interpolate`](@ref) for your type.
+
+The `interpolator` is a function `(z, y, dydx) -> itp` that returns a callable `itp(z)`
+from the nodes, tabulated values and exact derivatives (`1/E` and `1/((1+z)E)`).
+The default is [`BackgroundCosmology.hermite_interpolator`](@ref). Slope-free
+alternatives ignore `dydx`, for example
+`(z, y, _) -> DataInterpolations.PCHIPInterpolation(y, z)` (monotone, local),
+`(z, y, _) -> DataInterpolations.CubicSpline(y, z)` (smooth, needs three nodes) or
+`LinearInterpolation(y, z)`. They are less accurate than Hermite in a gap between
+`z = 0` and a positive first node, where the exact slope at the origin is lost.
+Interpolants are only evaluated on `[0, last(grid)]`.
 
 ## Distance and volume grids
 

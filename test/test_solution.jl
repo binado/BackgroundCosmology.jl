@@ -3,8 +3,11 @@ using ForwardDiff
 using Integrals
 using Test
 
-struct LeftEndpoint end
-BackgroundCosmology.interpolate(::LeftEndpoint, z, z₀, z₁, y₀, y₁, m₀, m₁) = y₀
+import DataInterpolations as DI
+using BackgroundCosmology: hermite_interpolator, pchip_interpolator
+
+linear_interpolator(z, y, _) = DI.LinearInterpolation(y, z)
+left_endpoint(z, y, _) = DI.ConstantInterpolation(y, z; dir = :left)
 
 @testset "Background solution" begin
     grid = range(0.0, 4.0; length = 401)
@@ -39,7 +42,7 @@ BackgroundCosmology.interpolate(::LeftEndpoint, z, z₀, z₁, y₀, y₁, m₀,
     @testset "algorithm and domain" begin
         c = last(COSMOLOGIES)
         nodes = [0.1, 0.3, 1.0, 2.5]
-        alg = BackgroundSolver(; integrator = (QuadGKJL(), TIGHT), interpolator = LinearInterpolation())
+        alg = BackgroundSolver(; integrator = (QuadGKJL(), TIGHT), interpolator = linear_interpolator)
         sol = solve(c, alg; grid = nodes)
         @test comoving_radial_distance(sol) ≈ comoving_radial_distance.(c, nodes) rtol = 1.0e-12
         @test age(sol) ≈ age.(c, nodes) rtol = 1.0e-12
@@ -53,9 +56,78 @@ BackgroundCosmology.interpolate(::LeftEndpoint, z, z₀, z₁, y₀, y₁, m₀,
         coarse = BackgroundSolver(; integrator = GaussLegendreRule(1))
         @test comoving_radial_distance(solve(c, coarse; grid = nodes)) ≈
             distance_and_volume_grid(c, nodes; method = coarse.integrator).comoving_distance
-        step = solve(c, BackgroundSolver(; interpolator = LeftEndpoint()); grid = nodes)
+        step = solve(c, BackgroundSolver(; interpolator = left_endpoint); grid = nodes)
         @test lookback_time(step, 0.2) == first(lookback_time(step))
         @test comoving_radial_distance(step, nodes) == comoving_radial_distance(step)
+    end
+
+    @testset "grid validation" begin
+        c = first(COSMOLOGIES)
+        @test_throws ArgumentError solve(c; grid = Float64[])
+        @test_throws ArgumentError solve(c; grid = [0.0, 0.5, 0.5])
+        @test_throws ArgumentError solve(c; grid = [0.0, 1.0, 0.5])
+        @test_throws ArgumentError solve(c; grid = [-0.1, 0.5])
+        @test_throws ArgumentError solve(c; grid = [0.0, NaN])
+        @test_throws ArgumentError solve(c; grid = [0.0, Inf])
+        err = try
+            solve(c; grid = [0.0, 1.0, 0.5])
+        catch e
+            e
+        end
+        @test occursin("grid[3]", err.msg)
+        g = [0.0, 0.5, 1.0]
+        sol = solve(c; grid = g)
+        g[2] = 0.7
+        @test sol.grid == [0.0, 0.5, 1.0]
+    end
+
+    @testset "queries and edge cases" begin
+        c = last(COSMOLOGIES)
+        nodes = [0.2, 0.5, 1.0, 2.0]
+        sol = solve(c; grid = nodes)
+        direct(z) = comoving_radial_distance(c, z)
+        # Interior node, last node and implicit origin.
+        @test comoving_radial_distance(sol, 0.5) ≈ direct(0.5) rtol = 1.0e-9
+        @test comoving_radial_distance(sol, 2.0) ≈ direct(2.0) rtol = 1.0e-7
+        @test comoving_radial_distance(sol, 0.0) == 0
+        @test lookback_time(sol, 0.0) == 0
+        for z in (0.05, 0.1, 0.35, 1.5)
+            @test comoving_radial_distance(sol, z) ≈ direct(z) rtol = 1.0e-3
+            @test lookback_time(sol, z) ≈ lookback_time(c, z) rtol = 2.0e-2
+        end
+        @test_throws DomainError comoving_radial_distance(sol, [0.5, 2.1])
+        @test_throws DomainError comoving_radial_distance(sol, [-1.0e-3, 0.5])
+        @test_throws DomainError comoving_radial_distance(sol, NaN)
+        @test_throws DomainError comoving_radial_distance(sol, [0.5, NaN])
+        @test_throws DomainError lookback_time(sol, nextfloat(2.0))
+        # Single-node grids.
+        one_node = solve(c; grid = [0.0])
+        @test comoving_radial_distance(one_node) == [0.0]
+        @test comoving_radial_distance(one_node, 0.0) == 0
+        @test_throws DomainError comoving_radial_distance(one_node, 0.1)
+        far = solve(c; grid = [1.5])
+        @test comoving_radial_distance(far, 1.5) ≈ direct(1.5) rtol = 1.0e-5
+        @test comoving_radial_distance(far, 0.0) == 0
+        @test comoving_radial_distance(far, 0.75) ≈ direct(0.75) rtol = 1.0e-2
+        # Stored grid is a copy; the values at `sol.grid` do not alias the solution.
+        d = comoving_radial_distance(sol)
+        d .= 0
+        @test comoving_radial_distance(sol) == hubble_distance(sol) .* sol.distance_integral
+    end
+
+    @testset "interpolators" begin
+        c = last(COSMOLOGIES)
+        fine = range(0.3, 3.0; length = 28)
+        zq = [0.35, 0.77, 1.9]
+        exact = comoving_radial_distance.(c, zq)
+        for itp in (hermite_interpolator, pchip_interpolator, (z, y, _) -> DI.CubicSpline(y, z))
+            sol = solve(c, BackgroundSolver(; interpolator = itp); grid = fine)
+            @test comoving_radial_distance(sol, zq) ≈ exact rtol = 1.0e-3
+            @test comoving_radial_distance(sol, 0.0) == 0
+        end
+        # The gap [0, 0.3] is bridged with the exact slope only by the Hermite default.
+        sol = solve(c; grid = fine)
+        @test comoving_radial_distance(sol, 0.1) ≈ comoving_radial_distance(c, 0.1) rtol = 1.0e-3
     end
 
     @testset "ForwardDiff" begin

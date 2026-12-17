@@ -63,9 +63,15 @@ comoving_volume_element(bg, [0.123, 1.235])
 ```
 
 Queries reuse the radial and lookback integrals and the inverse expansion rate
-without calling SymBoltz again. Cubic Hermite interpolation uses the integrands
-as slopes for the two integrals and estimates slopes for `1/E` from adjacent
-samples. Pass `interpolator = LinearInterpolation()` for linear interpolation.
+without calling SymBoltz again. The two integrals use a DataInterpolations.jl
+cubic Hermite spline with the integrands as slopes
+(`interpolator = BackgroundCosmology.hermite_interpolator`). The slopes of `1/E` are
+not known, so it uses a slope-free PCHIP interpolant
+(`inv_E_interpolator = BackgroundCosmology.pchip_interpolator`). Both keywords take a
+function `(z, y, dydx) -> itp`; pass for example
+`(z, y, _) -> DataInterpolations.LinearInterpolation(y, z)` for linear interpolation.
+The grid is validated and copied, and the origin is prepended to every table when
+the grid starts above zero.
 Choose a grid covering your queries, leave it unchanged, and check accuracy
 between nodes against the original solution. Accuracy also depends on the
 SymBoltz solve. For a tighter reference, use

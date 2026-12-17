@@ -2,12 +2,13 @@ using Test
 using BackgroundCosmology
 using BackgroundCosmology: GaussLegendreRule
 import SymBoltz as SB
+import DataInterpolations as DI
 
 function test_background(sol)
     grid = range(0.0, 2.0; length = 201)
     bg = background(sol; grid)
     @test bg isa CosmologySolution
-    @test bg.grid === grid
+    @test bg.grid == grid
     @test H₀(bg) == H₀(sol)
     @test age(bg, 0.0) ≈ age(sol, 0.0)
     @test E(bg) ≈ E(sol, grid)
@@ -73,11 +74,28 @@ end
     @test table.differential_comoving_volume ≈ 4π .* comoving_volume_element(sol, z)
     test_background(sol)
 
-    linear = background(sol; grid = [0.1, 0.3, 1.0], interpolator = LinearInterpolation())
+    linear = background(
+        sol; grid = [0.1, 0.3, 1.0], interpolator = (z, y, _) -> DI.LinearInterpolation(y, z),
+        inv_E_interpolator = (z, y, _) -> DI.LinearInterpolation(y, z)
+    )
     @test E(linear, 0.0) == 1
     @test inv(E(linear, 0.05)) ≈ (1 + inv(E(sol, 0.1))) / 2
     @test lookback_time(linear, 0.2) ≈ sum(lookback_time(sol, [0.1, 0.3])) / 2
     @test comoving_radial_distance(linear, 0.05) ≈ comoving_radial_distance(sol, 0.1) / 2
+end
+
+@testset "SymBoltz background grid validation" begin
+    M = SB.RMΛ()
+    pars = Dict(M.m.Ω₀ => 0.3, M.r.Ω₀ => 1.0e-5, M.g.h => 0.7, M.r.T₀ => 2.7255)
+    sol = solve(SB.CosmologyProblem(M, pars; pt = false))
+    @test_throws ArgumentError background(sol; grid = Float64[])
+    @test_throws ArgumentError background(sol; grid = [0.5, 0.2])
+    @test_throws ArgumentError background(sol; grid = [-0.1, 0.2])
+    bg = background(sol; grid = [0.5])
+    @test comoving_radial_distance(bg, 0.5) ≈ comoving_radial_distance(sol, 0.5)
+    @test E(bg, 0.0) == 1
+    @test_throws DomainError E(bg, [0.1, 0.6])
+    @test_throws DomainError E(bg, NaN)
 end
 
 @testset "Curved geometry" begin

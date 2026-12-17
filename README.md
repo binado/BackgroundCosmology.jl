@@ -52,16 +52,20 @@ lookback_time(sol, [0.25, 1.235])    # vector query
 age(sol, 0.0)                        # today, whereas age(sol) returns the grid
 
 using BackgroundCosmology: GaussLegendreRule
+import DataInterpolations
 alg = BackgroundSolver(; integrator = GaussLegendreRule(8),
-                         interpolator = LinearInterpolation())
+                         interpolator = (z, y, dydx) -> DataInterpolations.LinearInterpolation(y, z))
 sol = solve(c, alg; grid = z)
 ```
 
-The default solver uses four Gauss–Legendre nodes per interval and cubic Hermite
-interpolation of the radial distance and lookback integrals. Supply a nonempty,
-nonnegative, strictly increasing grid and leave it unchanged. Passing the original
-grid to an observable also skips interpolation. Integral queries must lie between
-zero and the final node. Check accuracy between nodes against direct quadrature
+The default solver uses four Gauss–Legendre nodes per interval and a
+[DataInterpolations.jl](https://github.com/SciML/DataInterpolations.jl) cubic Hermite
+spline of the radial distance and lookback integrals (using their exact derivatives).
+Supply a nonempty, finite, nonnegative, strictly increasing grid (otherwise an
+`ArgumentError` is thrown); it is copied. Passing `sol.grid` to an observable returns the
+stored values without interpolating. Queries outside `[0, last(grid)]` throw a `DomainError`.
+The `interpolator` is any function `(z, y, dydx) -> itp` returning a callable, so slope-free
+interpolants such as `PCHIPInterpolation(y, z)` work too. Check accuracy between nodes against direct quadrature
 when choosing the grid spacing.
 
 For distances and volumes alone, `distance_and_volume_grid(c, z)` skips the time
@@ -84,7 +88,7 @@ Pass a SymBoltz solution directly to `luminosity_distance(sol, z)`, `age(sol, z)
 or `distance_and_volume_grid(sol, z)`. For repeated queries, use
 `bg = background(sol; grid = z)` to cache a SymBoltz solution on your redshift
 grid. Calls such as `luminosity_distance(bg, 1.235)` then use interpolation
-without further redshift inversion. See the [background solution interface](docs/src/interface.md)
+(cubic Hermite for the integrals, PCHIP for `1/E`) without further redshift inversion. See the [background solution interface](docs/src/interface.md)
 for an example and the five methods needed to support another solver.
 
 ## Development
@@ -179,6 +183,9 @@ can be reused with inputs of matching types and shapes; prefer Reactant arrays f
 grids so interval integration and the cumulative sum compile as array operations.
 Prefix sums may reassociate additions, so grid results agree to floating-point rounding
 rather than bit for bit.
+
+`solve` and `CosmologySolution` are not Reactant-compatible: they use DataInterpolations.jl
+interpolants and validate the grid on the host. Use `distance_and_volume_grid` under Reactant.
 
 Verified with Julia 1.12.7 and Reactant 0.2.294 on CPU with Float64 calculations.
 The opt-in test suite covers all three models,
