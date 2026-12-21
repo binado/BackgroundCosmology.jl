@@ -72,6 +72,39 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         @test sol.age_today != age(c)
     end
 
+    @testset "skipped integrals" begin
+        c = last(COSMOLOGIES)
+        nodes = [0.0, 0.5, 1.0, 2.0]
+        distances = (
+            comoving_radial_distance, comoving_transverse_distance, angular_diameter_distance,
+            luminosity_distance, distmod, comoving_volume, comoving_volume_element,
+        )
+        times = (lookback_time, age)
+        for interpolator in (nothing, CubicHermiteSpline)
+            full = solve(c, BackgroundSolver(; interpolator); grid = nodes)
+            for (flag, kept, skipped) in
+                ((:lookback, distances, times), (:distance, times, distances))
+                alg = BackgroundSolver(; interpolator, (flag => false,)...)
+                sol = solve(c, alg; grid = nodes)
+                for f in kept
+                    @test f(sol) == f(full)
+                    interpolator === nothing || @test f(sol, 0.7) == f(full, 0.7)
+                end
+                for f in skipped, args in ((), (0.5,), ([0.5],))
+                    @test_throws "BackgroundSolver($flag = true)" f(sol, args...)
+                end
+                @test E(sol) == E(full)
+                @test sol.age_today == full.age_today
+            end
+            neither = BackgroundSolver(; interpolator, distance = false, lookback = false)
+            sol = solve(c, neither; grid = nodes)
+            @test sol.distance_integral === sol.lookback_integral === nothing
+            @test sol.distance_interpolant === sol.lookback_interpolant === nothing
+        end
+        solve_distances(c, z) = solve(c, BackgroundSolver(; lookback = false); grid = z)
+        @test (@inferred solve_distances(c, nodes)).lookback_integral === nothing
+    end
+
     @testset "grid validation" begin
         c = first(COSMOLOGIES)
         @test_throws ArgumentError solve(c; grid = Float64[])

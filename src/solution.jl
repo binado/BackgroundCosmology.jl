@@ -52,7 +52,8 @@ function interpolant(method, z, y, dydx)
 end
 
 """
-    BackgroundSolver(; integrator, age_integrator, interpolator = nothing)
+    BackgroundSolver(; integrator, age_integrator, interpolator = nothing,
+                     distance = true, lookback = true)
     BackgroundSolver(integrator, age_integrator, interpolator)
 
 Configuration for [`solve`](@ref). `integrator` integrates the two cumulative integrals on
@@ -74,23 +75,36 @@ no redshift or `sol.grid` itself, and any other redshift throws an `ArgumentErro
 between nodes, load DataInterpolations.jl and pass e.g. `interpolator = CubicHermiteSpline`,
 which uses the exact derivatives of both integrals; see [`interpolant`](@ref) for the other
 supported types and for adding your own.
+
+`distance = false` or `lookback = false` skips that cumulative integral (and its
+interpolant) when you will not query it. Without `distance`, the distance and volume
+functions throw an `ArgumentError`; without `lookback`, so do [`lookback_time`](@ref) and
+[`age`](@ref). `E`, `w`, `hubble_parameter` and the solution's `age_today` are always
+available.
 """
-struct BackgroundSolver{I, A, P}
+struct BackgroundSolver{I, A, P, D, L}
     integrator::I
     age_integrator::A
     interpolator::P
     # `Core.Typeof` keeps a type such as `CubicHermiteSpline` as `Type{CubicHermiteSpline}`
     # rather than `UnionAll`, so `interpolant` dispatch stays static.
-    function BackgroundSolver(integrator, age_integrator, interpolator)
+    # `distance` and `lookback` are type parameters so that `solve` stays type stable.
+    function BackgroundSolver(
+            integrator, age_integrator, interpolator,
+            ::Val{D} = Val(true), ::Val{L} = Val(true)
+        ) where {D, L}
         I, A, P = Core.Typeof(integrator), Core.Typeof(age_integrator), Core.Typeof(interpolator)
-        return new{I, A, P}(integrator, age_integrator, interpolator)
+        return new{I, A, P, D, L}(integrator, age_integrator, interpolator)
     end
 end
 
 function BackgroundSolver(;
-        integrator = _GRID_ALG, age_integrator = _AGE_ALG, interpolator = nothing
+        integrator = _GRID_ALG, age_integrator = _AGE_ALG, interpolator = nothing,
+        distance::Bool = true, lookback::Bool = true
     )
-    return BackgroundSolver(integrator, age_integrator, interpolator)
+    return BackgroundSolver(
+        integrator, age_integrator, interpolator, Val(distance), Val(lookback)
+    )
 end
 
 """
@@ -99,7 +113,8 @@ end
 Background quantities tabulated by [`solve`](@ref). Stores the `cosmology`,
 its redshift `grid`, the dimensionless `distance_integral` and `lookback_integral`
 on that grid, `age_today` in Gyr, and `distance_interpolant` and `lookback_interpolant`
-(`nothing` for a grid-only solution).
+(`nothing` for a grid-only solution). An integral disabled in the [`BackgroundSolver`](@ref)
+is `nothing`, as is its interpolant.
 
 Distance, volume, and time functions accept the solution as their first argument.
 Omit the redshift or pass `sol.grid` to use the stored integral values; each call returns a
@@ -135,13 +150,17 @@ internally. An `interpolator` without an [`interpolant`](@ref) method throws an
 `ArgumentError` here.
 """
 function CommonSolve.solve(
-        c::AbstractCosmology, alg::BackgroundSolver = BackgroundSolver();
+        c::AbstractCosmology, alg::BackgroundSolver{I, A, P, D, L} = BackgroundSolver();
         grid::AbstractVector{<:Number}
-    )
+    ) where {I, A, P, D, L}
     _check_grid(grid)
     lo = _interval_starts(grid)
-    distance_integral = _cumulative_integral(_distance_integrand, lo, grid, c, alg.integrator)
-    lookback_integral = _cumulative_integral(_lookback_integrand, lo, grid, c, alg.integrator)
+    distance_integral = _optional_integral(
+        Val(D), _distance_integrand, lo, grid, c, alg.integrator
+    )
+    lookback_integral = _optional_integral(
+        Val(L), _lookback_integrand, lo, grid, c, alg.integrator
+    )
     inv_E = inv.(E.(c, grid))
     distance_itp = _tabulate(alg.interpolator, grid, distance_integral, inv_E)
     lookback_itp = _tabulate(alg.interpolator, grid, lookback_integral, inv_E ./ (1 .+ grid))
@@ -149,6 +168,9 @@ function CommonSolve.solve(
         c, grid, distance_integral, lookback_integral, age(c; integrator = alg.age_integrator), inv_E, distance_itp, lookback_itp
     )
 end
+
+_optional_integral(::Val{true}, f, lo, hi, p, alg) = _cumulative_integral(f, lo, hi, p, alg)
+_optional_integral(::Val{false}, f, lo, hi, p, alg) = nothing
 
 """
     _check_grid(grid)
@@ -174,6 +196,8 @@ end
 # 1/E(0) = 1/((1 + 0) E(0)) = 1, so if the grid starts above zero that origin node is
 # prepended and the interpolant covers the whole query range [0, last(grid)].
 _tabulate(::Nothing, grid, y, dydx) = nothing
+_tabulate(::Nothing, grid, ::Nothing, dydx) = nothing
+_tabulate(method, grid, ::Nothing, dydx) = nothing
 
 function _tabulate(method, grid, y, dydx)
     z = float.(grid)
@@ -196,6 +220,15 @@ end
 function _check_query(sol, z)
     return 0 <= z <= last(sol.grid) ||
         throw(DomainError(z, "redshift must be in [0, $(last(sol.grid))]"))
+end
+
+_require_integral(values, name) = values
+function _require_integral(::Nothing, name)
+    throw(
+        ArgumentError(
+            "this solution has no $name integral: solve with `BackgroundSolver($name = true)`"
+        )
+    )
 end
 
 _require_interpolant(itp) = itp
@@ -233,7 +266,8 @@ w(sol::CosmologySolution, z = sol.grid) = w.(sol.cosmology, z)
 hubble_parameter(sol::CosmologySolution, z = sol.grid) = H₀(sol) .* E(sol, z)
 
 function comoving_radial_distance(sol::CosmologySolution, z = sol.grid)
-    integral = _sample(sol, sol.distance_interpolant, sol.distance_integral, z)
+    values = _require_integral(sol.distance_integral, :distance)
+    integral = _sample(sol, sol.distance_interpolant, values, z)
     return hubble_distance(sol) .* integral
 end
 
@@ -264,7 +298,8 @@ function comoving_volume_element(sol::CosmologySolution, z = sol.grid)
 end
 
 function lookback_time(sol::CosmologySolution, z = sol.grid)
-    integral = _sample(sol, sol.lookback_interpolant, sol.lookback_integral, z)
+    values = _require_integral(sol.lookback_integral, :lookback)
+    integral = _sample(sol, sol.lookback_interpolant, values, z)
     return _hubble_time_gyr(H₀(sol)) .* integral
 end
 

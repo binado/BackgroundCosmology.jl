@@ -87,6 +87,16 @@ Only the two integrals are interpolated, on `[0, last(grid)]` (with the origin p
 the grid starts above zero); queries outside it throw a `DomainError`. Check accuracy
 between nodes against direct quadrature when choosing the grid spacing.
 
+If you only need one of the two integrals, skip the other:
+
+```julia
+sol = solve(c, BackgroundSolver(; lookback = false); grid = z)  # distances and volumes only
+sol = solve(c, BackgroundSolver(; distance = false); grid = z)  # times only
+```
+
+Querying a skipped quantity throws an `ArgumentError`. `E`, `w` and `hubble_parameter`
+are always available.
+
 `comoving_volume_element` is per steradian. Redshift-population codes such as
 [GWDistributions.jl](https://github.com/binado/GWDistributions.jl) expect the **all-sky**
 `dV_c/dz` (Mpc³ per unit redshift), which is `4π .* comoving_volume_element(sol)`.

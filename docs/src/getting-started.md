@@ -115,13 +115,17 @@ If you only need values at known nodes, a grid-only solution needs no interpolat
 
 ```@example basics
 redshifts = range(0.0, 2.0; length = 101)
-table = solve(c; grid = redshifts)
+table = solve(c, BackgroundSolver(; lookback = false); grid = redshifts)
 all_sky = 4π .* comoving_volume_element(table)  # Mpc³ per unit redshift
 last(all_sky)
 ```
 
 [`comoving_volume_element`](@ref) returns the volume per steradian, so multiply by `4π` for
 the all-sky value.
+
+`lookback = false` skips the lookback-time integral, so `lookback_time` and `age` throw an
+`ArgumentError` on `table`. Similarly, `distance = false` skips the distance integral for a
+solution that only needs times.
 
 ## Choosing a quadrature algorithm
 

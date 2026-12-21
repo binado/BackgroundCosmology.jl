@@ -27,6 +27,10 @@ function grid_quantities(c, z)
     )
 end
 host_grid(c) = grid_quantities(c, [0.0, 0.1, 0.2])
+function distances_only(c, z)
+    sol = solve(c, BackgroundSolver(; lookback = false); grid = z)
+    return (; distance = luminosity_distance(sol))
+end
 function constructor_values(C, h, z)
     extra = (; h..., ignored = 1.0)
     return (
@@ -103,6 +107,15 @@ end
             compiled = @compile host_grid(c_ra)
             test_grid(compiled(c_ra), host_grid(c))
         end
+    end
+
+    @testset "skipped integral" begin
+        c = cosmology(last(MODELS))
+        z = collect(range(0.0, 2.0; length = 101))
+        c_ra = Reactant.to_rarray(c; track_numbers = true)
+        z_ra = Reactant.to_rarray(z)
+        compiled = @compile distances_only(c_ra, z_ra)
+        test_grid(compiled(c_ra, z_ra), distances_only(c, z))
     end
 
     @testset "host grids are still validated" begin
