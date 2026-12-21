@@ -99,7 +99,7 @@ slope at the origin is lost. To use another package or your own scheme, add a me
 [`BackgroundCosmology.interpolant`](@ref) for your type.
 
 [Reactant.jl](https://github.com/EnzymeAD/Reactant.jl) compilation is supported for direct
-evaluations, [`distance_and_volume_grid`](@ref) and grid-only solutions (`interpolator =
+evaluations and grid-only solutions (`interpolator =
 nothing`), the latter through a package extension. A traced grid is not validated, so the
 caller must pass a nonempty, finite, nonnegative, strictly increasing grid. Interpolated queries and redshifts off the stored grid are not
 Reactant-compatible.
@@ -111,19 +111,17 @@ across models. Any Integrals.jl algorithm works, for example
 
 ## Distance and volume grids
 
-If you only need distances and all-sky differential volumes at known nodes,
-[`distance_and_volume_grid`](@ref) skips the time integral and interpolation.
+If you only need values at known nodes, a grid-only solution needs no interpolation.
 
 ```@example basics
 redshifts = range(0.0, 2.0; length = 101)
-table = distance_and_volume_grid(c, redshifts)
-last(table.differential_comoving_volume)
+table = solve(c; grid = redshifts)
+all_sky = 4π .* comoving_volume_element(table)  # Mpc³ per unit redshift
+last(all_sky)
 ```
 
-Pass a nonempty, nonnegative, strictly increasing grid. The package assumes the
-caller has validated it. [`distance_and_volume_grid`](@ref) returns all-sky
-differential volume in Mpc³ per unit redshift. [`comoving_volume_element`](@ref)
-returns the volume per steradian.
+[`comoving_volume_element`](@ref) returns the volume per steradian, so multiply by `4π` for
+the all-sky value.
 
 ## Choosing a quadrature algorithm
 

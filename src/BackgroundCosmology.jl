@@ -14,8 +14,7 @@ export AbstractCosmology, FlatLCDM, FlatWCDM, FlatW0WaCDM,
     angular_diameter_distance, luminosity_distance, distmod,
     comoving_volume, comoving_volume_element,
     age, lookback_time,
-    hubble_constant_si,
-    distance_and_volume_grid
+    hubble_constant_si
 
 public METERS_PER_MPC, interpolant
 

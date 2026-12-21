@@ -79,11 +79,9 @@ end
             @test f(sol) == f(sol, sol.grid)
             @test all(isapprox.(f(sol), f.(c, grid); rtol = 1.0e-10, atol = 1.0e-13))
         end
-        @test distance_and_volume_grid(sol) == distance_and_volume_grid(c, grid)
         for f in INTEGRAL_OBSERVABLES, z in (0.5, 0.0, collect(grid), [0.5], -1.0, [0.5, 9.0])
             @test_throws ArgumentError f(sol, z)
         end
-        @test_throws ArgumentError distance_and_volume_grid(sol, [0.5])
         # The solution keeps the caller's grid, so passing that same array back selects the
         # stored values; an equal copy does not.
         zv = collect(grid)

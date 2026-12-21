@@ -68,10 +68,10 @@ end
     end
     c = COSMOLOGIES[3]
     z_grid = collect(LinRange(0.0, 20.0, 129))
-    g0 = distance_and_volume_grid(c, z_grid)
-    g = distance_and_volume_grid(c, z_grid; integrator = (QuadGKJL(), TIGHT))
-    @test g.comoving_distance ≈ g0.comoving_distance rtol = 1.0e-11
-    @test g.differential_comoving_volume ≈ g0.differential_comoving_volume rtol = 1.0e-11
+    sol0 = solve(c; grid = z_grid)
+    sol = solve(c, BackgroundSolver(; integrator = (QuadGKJL(), TIGHT)); grid = z_grid)
+    @test comoving_radial_distance(sol) ≈ comoving_radial_distance(sol0) rtol = 1.0e-11
+    @test lookback_time(sol) ≈ lookback_time(sol0) rtol = 1.0e-11
 end
 
 @testset "wrappers forward `integrator`" begin
@@ -87,12 +87,10 @@ end
     @test comoving_volume_element(c, 2.0; integrator = m) ==
         hubble_distance(c) * d^2 / E(c, 2.0)
     z = [0.2, 1.0, 2.0]
-    grid = distance_and_volume_grid(c, z; integrator = m)
+    d_c = comoving_radial_distance(solve(c, BackgroundSolver(; integrator = m); grid = z))
     # The grid integrates in z′ on each interval, unlike the scalar function.
-    @test grid.comoving_distance[1] ≈
-        hubble_distance(c) * _integrate(inv_E, 0.0, first(z), c, m) rtol = 1.0e-14
-    @test grid.comoving_distance != distance_and_volume_grid(c, z).comoving_distance
-    @test grid.luminosity_distance == (1 .+ z) .* grid.comoving_distance
+    @test d_c[1] ≈ hubble_distance(c) * _integrate(inv_E, 0.0, first(z), c, m) rtol = 1.0e-14
+    @test d_c != comoving_radial_distance(solve(c; grid = z))
     # `age`'s integrand is a removable 0·∞ at √a = 0, so it needs an open rule.
     r = Integrals.GaussLegendre(; n = 3)
     @test lookback_time(c, 1.5; integrator = r) == age(c, 0; integrator = r) - age(c, 1.5; integrator = r)

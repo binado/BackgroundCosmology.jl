@@ -39,7 +39,6 @@ luminosity_distance
 distmod
 comoving_volume
 comoving_volume_element
-distance_and_volume_grid
 ```
 
 ## Times and conversions

@@ -87,12 +87,9 @@ Only the two integrals are interpolated, on `[0, last(grid)]` (with the origin p
 the grid starts above zero); queries outside it throw a `DomainError`. Check accuracy
 between nodes against direct quadrature when choosing the grid spacing.
 
-For distances and volumes alone, `distance_and_volume_grid(c, z)` skips the time
-calculation. If you already have a solution, `distance_and_volume_grid(sol)` reuses
-its distance integral. Both return **all-sky** `dV_c/dz` (`4π × comoving_volume_element`,
-Mpc³ per unit redshift). The all-sky convention is what
-redshift-population codes such as
-[GWDistributions.jl](https://github.com/binado/GWDistributions.jl) expect.
+`comoving_volume_element` is per steradian. Redshift-population codes such as
+[GWDistributions.jl](https://github.com/binado/GWDistributions.jl) expect the **all-sky**
+`dV_c/dz` (Mpc³ per unit redshift), which is `4π .* comoving_volume_element(sol)`.
 
 For sampler hyperparameters, build from a `NamedTuple` (extra keys are ignored):
 
@@ -139,7 +136,7 @@ manually on that tag to publish its docs.
 ## Choosing the quadrature algorithm
 
 Direct calculations on a cosmology (`comoving_radial_distance` and everything built on it,
-`distance_and_volume_grid`, `age`, `lookback_time`) take an `integrator` keyword that is
+`age`, `lookback_time`) take an `integrator` keyword that is
 an [Integrals.jl](https://github.com/SciML/Integrals.jl) algorithm (any
 `SciMLBase.AbstractIntegralAlgorithm`), solved as a one-dimensional `IntegralProblem`. The
 change of variables and the grid structure stay inside the package. Use the same algorithm
@@ -184,7 +181,11 @@ f(c, z)
 
 # Validate the grid in the caller before transferring it to Reactant.
 z_grid = Reactant.to_rarray(collect(range(0.0, 2.0; length = 101)))
-g = @compile distance_and_volume_grid(c, z_grid)
+function distances(c, z)
+    sol = solve(c; grid = z)
+    return luminosity_distance(sol)
+end
+g = @compile distances(c, z_grid)
 g(c, z_grid)
 ```
 
@@ -202,16 +203,8 @@ increasing): you are responsible for passing a valid grid. Host arrays and range
 validated. Interpolated queries (any
 redshift off the stored grid, or an `interpolator`) are not Reactant-compatible.
 
-```julia
-function distances(c, z)
-    sol = solve(c; grid = z)
-    return luminosity_distance(sol)
-end
-@compile distances(c, z_grid)
-```
-
 Verified with Julia 1.12.5 and Reactant 0.2.318 on CPU with Float64 calculations.
 The opt-in test suite covers all three models,
 `E`, `hubble_parameter`, the distance and volume functions, `age`, `lookback_time` and
-`distance_and_volume_grid`. Adaptive/custom integration algorithms (any non-default Integrals.jl algorithm) and `hubble_constant_si`
+grid-only solutions. Adaptive/custom integration algorithms (any non-default Integrals.jl algorithm) and `hubble_constant_si`
 (which explicitly converts to a host `Float64`) are outside this tracing guarantee.

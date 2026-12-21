@@ -263,12 +263,6 @@ function comoving_volume_element(sol::CosmologySolution, z = sol.grid)
     return hubble_distance(sol) .* comoving_transverse_distance(sol, z) .^ 2 .* _inv_E(sol, z)
 end
 
-function distance_and_volume_grid(sol::CosmologySolution, z = sol.grid)
-    d_h = hubble_distance(sol)
-    d_c = comoving_radial_distance(sol, z)
-    return _distance_and_volume_grid(z, d_h, d_c, _inv_E(sol, z))
-end
-
 function lookback_time(sol::CosmologySolution, z = sol.grid)
     integral = _sample(sol, sol.lookback_interpolant, sol.lookback_integral, z)
     return _hubble_time_gyr(H₀(sol)) .* integral

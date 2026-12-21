@@ -31,12 +31,6 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
             @test f(sol, queries) ≈ f.(sol, queries) rtol = 1.0e-14
             @test all(isapprox.(f(sol, queries), f.(c, queries); rtol = 2.0e-9))
         end
-        tab = distance_and_volume_grid(c, grid)
-        @test distance_and_volume_grid(sol) == tab
-        @test distance_and_volume_grid(sol, queries).luminosity_distance ≈
-            luminosity_distance(sol, queries)
-        @test luminosity_distance(sol) ≈ tab.luminosity_distance
-        @test 4π .* comoving_volume_element(sol) ≈ tab.differential_comoving_volume
     end
 
     @testset "algorithm and domain" begin
@@ -55,7 +49,9 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         @test luminosity_distance(sol, 0.2) ≈ 1.2 * comoving_radial_distance(sol, 0.2)
         coarse = BackgroundSolver(; integrator = Integrals.GaussLegendre(gausslegendre(1)...))
         @test comoving_radial_distance(solve(c, coarse; grid = nodes)) ≈
-            distance_and_volume_grid(c, nodes; integrator = coarse.integrator).comoving_distance
+            hubble_distance(c) .* cumsum(
+            _integrate.(inv_E, [0.0; nodes[1:(end - 1)]], nodes, Ref(c), Ref(coarse.integrator))
+        )
         # The age today uses `alg.age_integrator`, not `alg.integrator`, so even a one-node
         # integrator leaves it exact; only the lookback integral changes.
         coarse_sol = solve(
@@ -138,10 +134,6 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
                 f(sol, sol.grid) .= -1
                 @test f(sol) == expected
             end
-            tab = distance_and_volume_grid(sol)
-            expected = deepcopy(tab)
-            foreach(v -> v .= -1, tab)
-            @test distance_and_volume_grid(sol) == expected
             @test sol.distance_integral == solve(c; grid = [0.2, 0.5, 1.0]).distance_integral
         end
     end
@@ -193,7 +185,7 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         end
         # The grid-only path differentiates through the parameters too.
         native(p) = sum(luminosity_distance(solve(FlatW0WaCDM(p...); grid)))
-        tabulated(p) = sum(distance_and_volume_grid(FlatW0WaCDM(p...), grid).luminosity_distance)
-        @test ForwardDiff.gradient(native, θ) ≈ ForwardDiff.gradient(tabulated, θ) rtol = 1.0e-12
+        direct_sum(p) = sum(luminosity_distance.(FlatW0WaCDM(p...), grid))
+        @test ForwardDiff.gradient(native, θ) ≈ ForwardDiff.gradient(direct_sum, θ) rtol = 1.0e-10
     end
 end
