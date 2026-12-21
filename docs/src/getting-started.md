@@ -6,7 +6,7 @@ CurrentModule = BackgroundCosmology
 
 ## Installation
 
-On Julia 1.12 or later, install directly from GitHub.
+On Julia 1.13 or later, install directly from GitHub.
 
 ```julia
 using Pkg
@@ -72,7 +72,7 @@ exact derivatives of both integrals at the nodes.
 
 ```@example basics
 using DataInterpolations: CubicHermiteSpline, LinearInterpolation
-using BackgroundCosmology: GaussLegendreRule
+using AbstractQuadratureRules: GaussLegendreRule
 
 hermite = solve(c, BackgroundSolver(; interpolator = CubicHermiteSpline); grid)
 alg = BackgroundSolver(; integrator = GaussLegendreRule(8), interpolator = LinearInterpolation)
@@ -130,11 +130,13 @@ Direct evaluations on a cosmology accept a `method` keyword. The default fixed-o
 Gauss–Legendre rules support ForwardDiff dual numbers.
 
 ```@example basics
-using BackgroundCosmology: GaussLegendreRule
+using AbstractQuadratureRules: GaussLegendreRule
 
 luminosity_distance(c, 2.0; method = GaussLegendreRule(80))
 ```
 
 Install and load Integrals.jl to use its one-dimensional algorithms. For example,
 `method = (QuadGKJL(), (; reltol = 1e-12))` sets an explicit tolerance after
-`using Integrals`. To implement a custom rule, extend [`integrate`](@ref).
+`using Integrals`. Rules come from [AbstractQuadratureRules.jl](https://github.com/binado/AbstractQuadratureRules.jl):
+to implement a custom fixed rule, subtype `AbstractQuadratureRule` and implement `nodes_weights`;
+for anything else, extend [`integrate`](@ref).

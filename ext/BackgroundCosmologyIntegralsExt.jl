@@ -1,6 +1,7 @@
 module BackgroundCosmologyIntegralsExt
 
-using BackgroundCosmology: BackgroundCosmology, GaussLegendreRule
+using AbstractQuadratureRules: GaussLegendreRule
+using BackgroundCosmology: BackgroundCosmology
 using Integrals: Integrals, IntegralProblem, IntegralFunction, solve
 using Integrals.SciMLBase: AbstractIntegralAlgorithm, FullSpecialize
 

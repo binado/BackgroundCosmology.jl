@@ -1,5 +1,6 @@
+using AbstractQuadratureRules
 using BackgroundCosmology
-using BackgroundCosmology: GaussLegendreRule
+using AbstractQuadratureRules: AbstractQuadratureRule, GaussLegendreRule, nodes_weights
 using ForwardDiff
 using Integrals
 using Test
@@ -17,6 +18,10 @@ function BackgroundCosmology.integrate(f, lo, hi, m::Trapezoid)
     return h * acc
 end
 
+# A third-party fixed rule: only `nodes_weights` is implemented (two-point Gauss–Legendre).
+struct TwoPoint <: AbstractQuadratureRule end
+AbstractQuadratureRules.nodes_weights(::TwoPoint) = ([-inv(sqrt(3.0)), inv(sqrt(3.0))], [1.0, 1.0])
+
 const COSMOLOGIES = (
     FlatLCDM(67.0, 0.315), FlatWCDM(67.0, 0.315, -0.9), FlatW0WaCDM(67.0, 0.315, -0.9, 0.2),
 )
@@ -29,6 +34,9 @@ const TIGHT = (; reltol = 1.0e-13, abstol = 0.0)
     # f's output type is kept, so dual-valued integrands work.
     @test integrate(x -> ForwardDiff.Dual(x, 1.0), 0.0, 1.0, GaussLegendreRule(3)) isa
         ForwardDiff.Dual
+    # Any `AbstractQuadratureRule` works through its `nodes_weights`.
+    @test integrate(x -> x^3, 0.0, 2.0, TwoPoint()) ≈ 4 rtol = 1.0e-14
+    @test integrate(exp, 0.0, 1.0, GaussLegendreRule(10)) == integrate(exp, 0.0, 1.0, Integrals.GaussLegendre(; n = 10))
     err = try
         integrate(identity, 0.0, 1.0, :foo)
     catch e
