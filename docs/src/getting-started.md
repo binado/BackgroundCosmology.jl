@@ -16,7 +16,8 @@ Pkg.add(url = "https://github.com/binado/BackgroundCosmology.jl")
 ## Models and observables
 
 [`cosmology`](@ref) uses the default flat ΛCDM parameters with no arguments.
-Supply `w0` to construct a flat wCDM model or both `w0` and `wa` for flat w₀wₐCDM.
+Supply `w0` to construct a wCDM model or both `w0` and `wa` for w₀wₐCDM. Models are flat
+unless you give `Ωₖ`.
 
 ```@example basics
 using BackgroundCosmology
@@ -31,6 +32,31 @@ z = 1.0
 You can also call `cosmology((H₀ = 67.0, Ωₘ = 0.315))` with a named tuple.
 Extra keys in the tuple are ignored, which lets you pass a sampler's full set of
 hyperparameters.
+
+## Curvature
+
+`Ωₖ > 0` gives an open model and `Ωₖ < 0` a closed one.
+
+```@example basics
+open_model = cosmology(; H₀ = 67.0, Ωₘ = 0.315, Ωₖ = 0.05)
+
+(; radial_mpc = comoving_radial_distance(open_model, z),
+   transverse_mpc = comoving_transverse_distance(open_model, z),
+   curvature = Ωₖ(open_model))
+```
+
+The angular-diameter and luminosity distances, the distance modulus and the volume element
+follow the transverse distance `d_M`; [`comoving_volume`](@ref) is the volume of the curved
+ball of radius `d_c`.
+
+The geometry is a type parameter: [`FlatLCDM`](@ref) is `LCDM{Flat}`, and a curved model is
+`LCDM{Curved{T}}`. Code can therefore specialize on flat models, while the sign of `Ωₖ`
+stays a runtime value. A named tuple with an `Ωₖ` key builds a curved model, even when the
+value is zero.
+
+In strongly closed, low-matter models `E(z)²` turns negative at some redshift, where
+evaluations throw a `DomainError`. In closed models `d_M` is negative past the antipode,
+where [`distmod`](@ref) throws.
 
 ## Solve once for repeated queries
 

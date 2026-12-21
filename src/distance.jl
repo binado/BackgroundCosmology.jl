@@ -32,20 +32,59 @@ function comoving_radial_distance(c::AbstractCosmology, z::Number)
     return hubble_distance(c) * integral
 end
 
+# S(y) = sinh(√y)/√y, which is sin(√-y)/√-y for y < 0, and V(y) = (S(4y) - 1)/(2y).
+# Both are entire functions of y, so curvature of either sign, including Ωₖ = 0, is one
+# smooth expression with y = Ωₖ (d_c/d_h)². Near zero they are summed as series, since the
+# closed forms cancel. Both branches are always evaluated (`ifelse`, not `if`, so that
+# Reactant can trace them), hence the dummy arguments of the unused closed form, which keep
+# ForwardDiff duals away from 0/0.
+const _SINHC_SERIES = ntuple(k -> 1 / factorial(2k - 1), 9)
+const _VOLUME_SERIES = ntuple(k -> 2 / factorial(2k + 1), 9)
+
+function _sinhc(y)
+    small = abs(y) < 1
+    r = sqrt(ifelse(small, one(y), abs(y)))
+    closed = ifelse(y > 0, sinh(r), sin(r)) / r
+    return ifelse(small, evalpoly(y, _SINHC_SERIES), closed)
+end
+
+function _volume_factor(y)
+    x = 4y
+    small = abs(x) < 1
+    closed = (_sinhc(x) - 1) / (2 * ifelse(small, one(y), y))
+    return ifelse(small, evalpoly(x, _VOLUME_SERIES), closed)
+end
+
+_curvature_argument(c, d_c) = Ωₖ(c) * (d_c / hubble_distance(c))^2
+
+_transverse_distance(::AbstractCosmology{Flat}, d_c) = d_c
+function _transverse_distance(c::AbstractCosmology{<:Curved}, d_c)
+    return d_c * _sinhc(_curvature_argument(c, d_c))
+end
+
+_comoving_volume(::AbstractCosmology{Flat}, d_c) = 4π / 3 * d_c^3
+function _comoving_volume(c::AbstractCosmology{<:Curved}, d_c)
+    return 4π * d_c^3 * _volume_factor(_curvature_argument(c, d_c))
+end
+
 """
     comoving_transverse_distance(c, z) -> Number
 
-Transverse comoving distance in Mpc. The models are flat, so this is
-[`comoving_radial_distance`](@ref).
+Transverse comoving distance `d_M` in Mpc. For flat models this is the radial distance
+`d_c` of [`comoving_radial_distance`](@ref); with curvature it is
+`(d_h/√Ωₖ) sinh(√Ωₖ d_c/d_h)` (open) or `(d_h/√-Ωₖ) sin(√-Ωₖ d_c/d_h)` (closed).
+
+In closed models `d_M` decreases beyond the equator and is negative past the antipode,
+where [`distmod`](@ref) throws.
 """
 function comoving_transverse_distance(c::AbstractCosmology, z::Number)
-    return comoving_radial_distance(c, z)
+    return _transverse_distance(c, comoving_radial_distance(c, z))
 end
 
 """
     angular_diameter_distance(c, z) -> Number
 
-Angular-diameter distance `d_c / (1 + z)` in Mpc.
+Angular-diameter distance `d_M / (1 + z)` in Mpc.
 """
 function angular_diameter_distance(c::AbstractCosmology, z::Number)
     return comoving_transverse_distance(c, z) / (1 + z)
@@ -54,7 +93,7 @@ end
 """
     luminosity_distance(c, z) -> Number
 
-Luminosity distance `(1 + z) d_c` in Mpc.
+Luminosity distance `(1 + z) d_M` in Mpc.
 """
 function luminosity_distance(c::AbstractCosmology, z::Number)
     return (1 + z) * comoving_transverse_distance(c, z)
@@ -72,17 +111,17 @@ end
 """
     comoving_volume(c, z) -> Number
 
-Full-sky comoving volume `4π d_c³ / 3` out to redshift `z`, in Mpc³ (flat models, so the
-transverse and radial comoving distances coincide).
+Full-sky comoving volume out to redshift `z`, in Mpc³: `4π d_c³ / 3` for flat models, and
+the volume of the curved three-dimensional ball of radius `d_c` otherwise.
 """
 function comoving_volume(c::AbstractCosmology, z::Number)
-    return 4π / 3 * comoving_transverse_distance(c, z)^3
+    return _comoving_volume(c, comoving_radial_distance(c, z))
 end
 
 """
     comoving_volume_element(c, z) -> Number
 
-Comoving volume element **per steradian**, `dV_c/dz/dΩ = (c/H₀) d_c² / E(z)`, in
+Comoving volume element **per steradian**, `dV_c/dz/dΩ = (c/H₀) d_M² / E(z)`, in
 Mpc³ sr⁻¹ (same convention as Cosmology.jl). Multiply by `4π` for the all-sky value.
 """
 function comoving_volume_element(c::AbstractCosmology, z::Number)
