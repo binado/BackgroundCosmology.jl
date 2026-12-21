@@ -82,7 +82,9 @@ end
         hubble_distance(c) * d^2 / E(c, 2.0)
     z = [0.2, 1.0, 2.0]
     grid = distance_and_volume_grid(c, z; integrator = m)
-    @test grid.comoving_distance[1] == comoving_radial_distance(c, first(z); integrator = m)
+    # The grid integrates in z′ on each interval, unlike the scalar function.
+    @test grid.comoving_distance[1] ≈
+        hubble_distance(c) * _integrate(x -> inv(E(c, x)), 0.0, first(z), m) rtol = 1.0e-14
     @test grid.comoving_distance != distance_and_volume_grid(c, z).comoving_distance
     @test grid.luminosity_distance == (1 .+ z) .* grid.comoving_distance
     # `age`'s integrand is a removable 0·∞ at √a = 0, so it needs an open rule.
@@ -104,6 +106,35 @@ end
         for alg in algs
             @test ForwardDiff.gradient(θ -> q(θ, alg), θ0) ≈ g0 rtol = 1.0e-8
         end
+    end
+end
+
+@testset "high redshift and the particle horizon" begin
+    # Reference: the same distance on a heavily subdivided rule in z′, which needs no
+    # change of variables.
+    function reference(c, z)
+        alg = Integrals.GaussLegendre(; n = 50, subintervals = 4000)
+        return hubble_distance(c) * _integrate(x -> inv(E(c, x)), 0.0, z, alg)
+    end
+    for c in COSMOLOGIES
+        for z in (100.0, 1100.0, 1.0e4)
+            @test comoving_radial_distance(c, z) ≈ reference(c, z) rtol = 1.0e-12
+        end
+        horizon = comoving_radial_distance(c, Inf)
+        @test horizon ≈
+            comoving_radial_distance(c, Inf; integrator = Integrals.GaussLegendre(; n = 400)) rtol = 1.0e-13
+        @test comoving_radial_distance(c, Inf; integrator = (HCubatureJL(), TIGHT)) ≈ horizon rtol = 1.0e-11
+        @test horizon > comoving_radial_distance(c, 1.0e8)
+    end
+    # Small and negative redshifts keep full relative accuracy.
+    c = COSMOLOGIES[1]
+    @test comoving_radial_distance(c, 0.0) == 0
+    @test comoving_radial_distance(c, 1.0e-10) ≈ hubble_distance(c) * 1.0e-10 rtol = 1.0e-9
+    @test comoving_radial_distance(c, -0.5) ≈ reference(c, -0.5) rtol = 1.0e-12
+    # dd_c/dz = d_H / E(z), including at z = 0.
+    for z in (0.0, 1.0, 1100.0)
+        @test ForwardDiff.derivative(x -> comoving_radial_distance(c, x), z) ≈
+            hubble_distance(c) / E(c, z) rtol = 1.0e-10
     end
 end
 

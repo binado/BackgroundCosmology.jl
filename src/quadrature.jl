@@ -58,9 +58,9 @@ end
 # Defaults, one per integrand (each is pinned against adaptive QuadGK in the tests).
 # The grid path matches astrogwb's composite rule (`GAUSS_LEGENDRE_ORDER = 4`: 4 nodes
 # per grid interval reach near machine precision for the smooth integrand 1/E(z)). The
-# scalar rule covers [0, z] in one shot; order 40 is the smallest order with margin below
-# 1e-12 relative error up to z = 20 for ΛCDM and w0waCDM. The age integral is smooth in
-# √a, where order 64 is ample.
+# scalar rule covers the whole range in one shot; in the variable 1 - 1/√(1+z) order 40
+# stays below 1e-12 relative error up to z = Inf for the tested models. The age integral is
+# smooth in √a, where order 64 is ample.
 _gauss_legendre(n) = GaussLegendre(gausslegendre(n)...)
 const _GRID_ALG = _gauss_legendre(4)
 const _SCALAR_ALG = _gauss_legendre(40)

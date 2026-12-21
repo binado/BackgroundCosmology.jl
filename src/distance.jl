@@ -8,19 +8,30 @@ hubble_distance(c::AbstractCosmology) = SPEED_OF_LIGHT_KM_S / H₀(c)
 """
     comoving_radial_distance(c, z) -> Number
 
-Line-of-sight comoving distance `d_c(z) = (c/H₀) ∫₀ᶻ dz′/E(z′)` in Mpc. The integral is
-evaluated by `integrator` over `[0, z]`: any [Integrals.jl](https://github.com/SciML/Integrals.jl)
-algorithm, or an `(algorithm, kwargs)` tuple such as `(QuadGKJL(), (; reltol = 1e-12))`. The default
-is one fixed 40-node Gauss–Legendre rule (no adaptive branching, so ForwardDiff duals propagate).
+Line-of-sight comoving distance `d_c(z) = (c/H₀) ∫₀ᶻ dz′/E(z′)` in Mpc.
+
+The integral is taken in `u = 1 - 1/√(1+z′)` over `[0, 1 - 1/√(1+z)]`, which compresses the
+high-redshift tail: `z = Inf` gives the particle horizon. That horizon is infinite without
+matter (`Ωₘ = 0`), which is not detected: the result at `z = Inf` is then meaningless.
+
+`integrator` is any [Integrals.jl](https://github.com/SciML/Integrals.jl) algorithm, or an
+`(algorithm, kwargs)` tuple such as `(QuadGKJL(), (; reltol = 1e-12))`. At `z = Inf` it must be
+an open rule, since the integrand is a removable `0·∞` at `u = 1`. The default is one fixed
+40-node Gauss–Legendre rule (no adaptive branching, so ForwardDiff duals propagate).
 
 All the distance and volume functions below forward `integrator` to this integral.
 """
 function comoving_radial_distance(
         c::AbstractCosmology, z::Number; integrator = _SCALAR_ALG
     )
-    d_h = hubble_distance(c)
-    integral = _integrate(x -> inv(E(c, x)), zero(z), z, integrator)
-    return d_h * integral
+    # u = 1 - s with s = 1/√(1+z′), the variable `age` integrates in. Working in `u` and
+    # forming the upper limit with `expm1` keeps full relative accuracy at small `z`.
+    u_max = -expm1(-log1p(z) / 2)
+    integrand = u -> begin
+        s = 1 - u
+        return 2 / (s^3 * E(c, u * (2 - u) / s^2)) # dz′/E(z′), with z′ = u(2 - u)/s²
+    end
+    return hubble_distance(c) * _integrate(integrand, zero(u_max), u_max, integrator)
 end
 
 """
@@ -98,7 +109,8 @@ rule) is applied on each grid interval, with `0` prepended internally — matchi
 to rounding error for the smooth integrand `1/E(z)`: `d_c = d_h · cumsum(∫ 1/E)`,
 `d_L = (1+z) · d_c`, `dV_c/dz = 4π · d_h · d_c² / E(z)`. This is the efficient batched
 path for models that already evaluate and normalize quantities on a redshift grid; the
-scalar functions use a single 40-node rule over `[0, z]` instead.
+scalar functions use a single 40-node rule in `1 - 1/√(1+z)` instead, which stays accurate at
+high redshift where a coarse grid does not.
 
 Pass a solution from [`solve`](@ref) to reuse its cumulative distance integral. On the
 stored grid (the default) this needs no interpolation. Other redshifts need a solution
