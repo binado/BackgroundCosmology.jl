@@ -1,17 +1,5 @@
-"""
-    GaussLegendreRule(n::Integer)
-    GaussLegendreRule(nodes, weights)
-
-Fixed `n`-node Gauss–Legendre rule, with `nodes` and `weights` on the reference interval
-`[-1, 1]`. This is the default `method` of every integral in the package; pass a different
-order as `method = GaussLegendreRule(80)`.
-"""
-struct GaussLegendreRule{V <: AbstractVector{<:Number}}
-    nodes::V
-    weights::V
-end
-
-GaussLegendreRule(n::Integer) = GaussLegendreRule(gausslegendre(n)...)
+# Fixed rules come from AbstractQuadratureRules.jl: `GaussLegendreRule(n)` (nodes and weights
+# on [-1, 1], built once) is the default method of every integral in the package.
 
 """
     integrate(f, lo, hi, method) -> typeof(f(midpoint))
@@ -21,11 +9,14 @@ the package goes through this function, with the change of variables and the gri
 structure handled by the caller, so `method` only has to integrate a smooth one-dimensional
 integrand.
 
-Built-in methods are [`GaussLegendreRule`](@ref) and, with Integrals.jl loaded, any
-SciML 1-D integral algorithm such as `QuadGKJL()` (give tolerances as
-`(QuadGKJL(), (; reltol = 1e-12))`). To plug in your own rule, add a method for your type:
+Any `AbstractQuadratureRule` from AbstractQuadratureRules.jl works, such as
+`GaussLegendreRule(80)` (its nodes and weights on `[-1, 1]` are mapped onto `[lo, hi]`).
+With Integrals.jl loaded, any SciML 1-D integral algorithm such as `QuadGKJL()` works too
+(give tolerances as `(QuadGKJL(), (; reltol = 1e-12))`). To plug in your own fixed rule,
+subtype `AbstractQuadratureRule` and implement `AbstractQuadratureRules.nodes_weights`; to
+plug in anything else, add a method for your type:
 
-    BackgroundCosmology.integrate(f, lo, hi, ::MyRule) = ...
+    BackgroundCosmology.integrate(f, lo, hi, ::MyMethod) = ...
 
 The result must follow `f`'s output type, so `ForwardDiff.Dual` cosmology parameters
 propagate; fixed (non-adaptive) rules do this for free. The age integrand is a removable
@@ -43,12 +34,13 @@ function integrate(f, lo, hi, method)
     )
 end
 
-function integrate(f, lo::Number, hi::Number, rule::GaussLegendreRule)
+function integrate(f, lo::Number, hi::Number, rule::AbstractQuadratureRule)
+    x, w = nodes_weights(rule)
     half = (hi - lo) / 2
     mid = (lo + hi) / 2
     acc = zero(half * f(mid))
-    @inbounds for k in eachindex(rule.nodes, rule.weights)
-        acc += rule.weights[k] * f(mid + half * rule.nodes[k])
+    @inbounds for k in eachindex(x, w)
+        acc += w[k] * f(mid + half * x[k])
     end
     return half * acc
 end

@@ -1,7 +1,10 @@
 module BackgroundCosmology
 
 import CommonSolve: solve
-using FastGaussQuadrature: gausslegendre
+using AbstractQuadratureRules: AbstractQuadratureRules, AbstractQuadratureRule,
+    GaussLegendreRule, nodes_weights
+# Loading FastGaussQuadrature activates the integer-order `GaussLegendreRule(n)` constructor.
+using FastGaussQuadrature: FastGaussQuadrature
 
 export AbstractCosmology, FlatLCDM, FlatWCDM, FlatW0WaCDM,
     BackgroundSolver, CosmologySolution, solve,
@@ -16,7 +19,7 @@ export AbstractCosmology, FlatLCDM, FlatWCDM, FlatW0WaCDM,
     distance_and_volume_grid,
     integrate
 
-public GaussLegendreRule, METERS_PER_MPC, interpolant
+public METERS_PER_MPC, interpolant
 
 include("conversion.jl")
 include("model.jl")

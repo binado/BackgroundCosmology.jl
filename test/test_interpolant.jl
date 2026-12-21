@@ -1,3 +1,4 @@
+using AbstractQuadratureRules: GaussLegendreRule
 using BackgroundCosmology
 using ForwardDiff
 using Test
@@ -131,8 +132,8 @@ end
         @test all(t -> length(t.z) == 2 && first(t.z) == 0, rec.tables)
 
         # A type stored in the solver keeps `interpolant` dispatch static.
-        @test BackgroundSolver(BackgroundCosmology.GaussLegendreRule(4), Float64).interpolator === Float64
-        @test typeof(BackgroundSolver(; interpolator = Float64)).parameters[2] == Type{Float64}
+        @test BackgroundSolver(GaussLegendreRule(4), Float64).interpolator === Float64
+        @test typeof(BackgroundSolver(; interpolator = Float64)).parameters[2] == Core.Typeof(Float64)
 
         zq = [0.05, 0.35, 1.234, 2.9]
         for (method, rtol) in ((PlainLinear(), 2.0e-4), (PlainHermite(), 1.0e-8))

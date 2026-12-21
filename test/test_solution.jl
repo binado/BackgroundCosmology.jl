@@ -1,5 +1,5 @@
 using BackgroundCosmology
-using BackgroundCosmology: GaussLegendreRule
+using AbstractQuadratureRules: GaussLegendreRule
 using DataInterpolations: CubicHermiteSpline, CubicSpline, LinearInterpolation,
     PCHIPInterpolation, QuadraticSpline
 using ForwardDiff

@@ -9,7 +9,7 @@ Flat FLRW background cosmology for gravitational-wave population work, with a
 megaparsec (`LAL_PC_SI * 1e6`), the same value as astrogwb's `MPC_IN_METERS`. Comoving
 distances are `c / H₀` in Mpc, so that conversion cancels.
 
-By default all integrals use fixed-order Gauss–Legendre rules (FastGaussQuadrature), never
+By default all integrals use fixed-order Gauss–Legendre rules ([AbstractQuadratureRules.jl](https://github.com/binado/AbstractQuadratureRules.jl), nodes from FastGaussQuadrature), never
 adaptive quadrature, so [ForwardDiff](https://github.com/JuliaDiff/ForwardDiff.jl) duals
 propagate through the calculation. See [Choosing the quadrature method](#choosing-the-quadrature-method)
 for alternatives.
@@ -55,7 +55,7 @@ luminosity_distance(sol, 1.235)      # scalar query, interpolated
 lookback_time(sol, [0.25, 1.235])    # vector query
 age(sol, 0.0)                        # today
 
-using BackgroundCosmology: GaussLegendreRule
+using AbstractQuadratureRules: GaussLegendreRule
 alg = BackgroundSolver(; integrator = GaussLegendreRule(8), interpolator = LinearInterpolation)
 sol = solve(c, alg; grid = z)
 ```
@@ -143,7 +143,7 @@ for both cumulative integrals. The age today uses the default scalar age rule.
 
 ```julia
 using BackgroundCosmology
-using BackgroundCosmology: GaussLegendreRule
+using AbstractQuadratureRules: GaussLegendreRule
 
 luminosity_distance(c, 2.0; method = GaussLegendreRule(80))  # higher-order fixed rule
 
@@ -152,9 +152,13 @@ luminosity_distance(c, 2.0; method = QuadGKJL())              # any SciML 1-D al
 luminosity_distance(c, 2.0; method = (QuadGKJL(), (; reltol = 1e-12)))  # with tolerances
 age(c; method = Integrals.GaussLegendre(; n = 100))
 
-# your own rule: add a method for your type
-struct MyRule end
-BackgroundCosmology.integrate(f, lo, hi, ::MyRule) = ...
+# your own fixed rule: subtype AbstractQuadratureRule and implement `nodes_weights`
+struct MyRule <: AbstractQuadratureRules.AbstractQuadratureRule end
+AbstractQuadratureRules.nodes_weights(::MyRule) = (nodes, weights)  # on [-1, 1]
+
+# anything else: add a method for your type
+struct MyMethod end
+BackgroundCosmology.integrate(f, lo, hi, ::MyMethod) = ...
 ```
 
 The defaults are fixed rules (40 nodes for `d_c`, 64 for `age`, 4 per interval on a grid)
@@ -204,7 +208,7 @@ end
 @compile distances(c, z_grid)
 ```
 
-Verified with Julia 1.12.7 and Reactant 0.2.294 on CPU with Float64 calculations.
+Verified with Julia 1.12.5 and Reactant 0.2.318 on CPU with Float64 calculations.
 The opt-in test suite covers all three models,
 `E`, `hubble_parameter`, the distance and volume functions, `age`, `lookback_time` and
 `distance_and_volume_grid`. Adaptive/custom integration methods and `hubble_constant_si`

@@ -5,7 +5,7 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
 `H₀` in km/s/Mpc, distances in Mpc, times in Gyr.
 
 - Layout: `src/model.jl` (types, `cosmology` builders, `E`/`H`/`w`), `src/quadrature.jl`
-  (fixed Gauss–Legendre rules from FastGaussQuadrature), `src/distance.jl`, `src/time.jl`
+  (`integrate` kernel over rules from AbstractQuadratureRules.jl), `src/distance.jl`, `src/time.jl`
   (`age`, `lookback_time`), `src/conversion.jl`, `src/solution.jl` (`solve`/`BackgroundSolver`/
   `CosmologySolution`: the two cumulative integrals tabulated on a grid; `E`, `w`, `1/E` stay
   exact), `ext/BackgroundCosmologyDataInterpolationsExt.jl`, and
@@ -21,6 +21,10 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
   `test/reactant`). Grid-only `solve` traces via the Reactant extension (traced grids are not
   validated). Interpolated paths
   are not Reactant-compatible; do not claim more than the suite verifies.
+- Fixed rules (`GaussLegendreRule`, `AbstractQuadratureRule`, `nodes_weights`) come from
+  AbstractQuadratureRules.jl, an unregistered package pinned through `[sources]` in every
+  `Project.toml` (root, `docs`, `test/reactant`); it requires Julia 1.12, hence our floor.
+  `GaussLegendreRule(n)` needs FastGaussQuadrature loaded, so it stays a dependency.
 - Default quadrature is fixed-order Gauss–Legendre, never adaptive, so ForwardDiff duals
   propagate through every call. Every integral goes through the dispatchable
   `integrate(f, lo, hi, method)` (`src/quadrature.jl`) and the integrating functions take a
@@ -34,6 +38,6 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
 - `cosmology(::Type, ::NamedTuple)` / `cosmology(::NamedTuple)` build from sampler
   hyperparameters and ignore extra keys; keep them.
 - Format with Runic (`just install-runic` once, then `just fmt`; CI runs `just fmt-check`).
-- Test with `just test` (Julia 1.12; includes Aqua, and JET on 1.12 only).
+- Test with `just test` (Julia 1.12; includes Aqua, and JET where available).
 - Conventional Commits. Do not add dependencies on GWDistributions or any `GWBackground*`
   package, not even in the test target.

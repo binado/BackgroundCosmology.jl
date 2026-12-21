@@ -4,6 +4,7 @@ version = "0.5.0"
 authors = ["binado <bernardopveronese@gmail.com>"]
 
 [deps]
+AbstractQuadratureRules = "cf7462e7-3ddc-4318-b181-84011b0e7bd6"
 CommonSolve = "38540f10-b2f7-11e9-35d8-d573e4eb0ff2"
 FastGaussQuadrature = "442a2c76-b920-505d-bb47-c5924d526838"
 
@@ -12,12 +13,16 @@ DataInterpolations = "82cc6244-b520-54b8-b5a6-8a565e85f1d0"
 Integrals = "de52edbc-65ea-441a-8357-d3a637375a31"
 Reactant = "3c362404-f566-11ee-1572-e11a4b42c853"
 
+[sources]
+AbstractQuadratureRules = {rev = "main", url = "https://github.com/binado/AbstractQuadratureRules.jl"}
+
 [extensions]
 BackgroundCosmologyDataInterpolationsExt = "DataInterpolations"
 BackgroundCosmologyIntegralsExt = "Integrals"
 BackgroundCosmologyReactantExt = "Reactant"
 
 [compat]
+AbstractQuadratureRules = "0.1"
 Aqua = "0.8"
 CommonSolve = "0.2"
 DataInterpolations = "10"

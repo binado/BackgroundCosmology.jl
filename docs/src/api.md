@@ -54,6 +54,8 @@ METERS_PER_MPC
 ## Quadrature
 
 ```@docs
-GaussLegendreRule
 integrate
 ```
+
+Fixed rules such as `GaussLegendreRule` are provided by
+[AbstractQuadratureRules.jl](https://github.com/binado/AbstractQuadratureRules.jl).
