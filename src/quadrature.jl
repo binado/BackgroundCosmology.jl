@@ -57,6 +57,21 @@ function _cumulative_integral(f::F, lo, hi, p, alg) where {F}
     return cumsum(identity.(intervals))
 end
 
+# Every interval `[lo[i], hi[i]]` mapped onto t ∈ [-1, 1], as component `i`.
+function _interval_integrand(t, (f, lo, hi, p))
+    half = (hi .- lo) ./ 2
+    return half .* f.((hi .+ lo) ./ 2 .+ half .* t, Ref(p))
+end
+
+# A fixed Gauss–Legendre rule uses the same nodes on every interval, so all of them are one
+# vector-valued integral, which is faster than one solve per interval. Other algorithms stay
+# per interval: an adaptive rule would control the error of the vector's norm, not of each
+# component.
+function _cumulative_integral(f::F, lo, hi, p, alg::GaussLegendre) where {F}
+    intervals = _integrate(_interval_integrand, -1.0, 1.0, (f, lo, hi, p), alg)
+    return cumsum(identity.(intervals))
+end
+
 # Defaults, one per integrand (each is pinned against adaptive QuadGK in the tests).
 # The grid path matches astrogwb's composite rule (`GAUSS_LEGENDRE_ORDER = 4`: 4 nodes
 # per grid interval reach near machine precision for the smooth integrand 1/E(z)). The
