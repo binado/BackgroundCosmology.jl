@@ -46,11 +46,16 @@ function interpolant(method, z, y, dydx)
 end
 
 """
-    BackgroundSolver(; integrator = GaussLegendreRule(4), interpolator = nothing)
-    BackgroundSolver(integrator, interpolator)
+    BackgroundSolver(; integrator, age_integrator, interpolator = nothing)
+    BackgroundSolver(integrator, age_integrator, interpolator)
 
-Configuration for [`solve`](@ref). The integrator is passed to [`integrate`](@ref)
-for each grid interval.
+Configuration for [`solve`](@ref). `integrator` integrates the two cumulative integrals on
+each grid interval (default a fixed 4-node Gauss–Legendre rule); `age_integrator` computes
+the age today with [`age`](@ref) (default a fixed 64-node rule). Both are
+[Integrals.jl](https://github.com/SciML/Integrals.jl) algorithms, optionally paired with
+solver keywords as `(QuadGKJL(), (; reltol = 1e-12))`. The age integrand has a removable
+`0·∞` at its lower endpoint, so `age_integrator` must be an open rule (Gauss–Legendre and
+Gauss–Kronrod are).
 
 The `interpolator` reconstructs the two dimensionless cumulative integrals, of `1/E` (radial
 distance) and of `1/((1+z) E)` (lookback time), between grid nodes through
@@ -64,19 +69,22 @@ between nodes, load DataInterpolations.jl and pass e.g. `interpolator = CubicHer
 which uses the exact derivatives of both integrals; see [`interpolant`](@ref) for the other
 supported types and for adding your own.
 """
-struct BackgroundSolver{I, P}
+struct BackgroundSolver{I, A, P}
     integrator::I
+    age_integrator::A
     interpolator::P
     # `Core.Typeof` keeps a type such as `CubicHermiteSpline` as `Type{CubicHermiteSpline}`
     # rather than `UnionAll`, so `interpolant` dispatch stays static.
-    function BackgroundSolver(integrator, interpolator)
-        I, P = Core.Typeof(integrator), Core.Typeof(interpolator)
-        return new{I, P}(integrator, interpolator)
+    function BackgroundSolver(integrator, age_integrator, interpolator)
+        I, A, P = Core.Typeof(integrator), Core.Typeof(age_integrator), Core.Typeof(interpolator)
+        return new{I, A, P}(integrator, age_integrator, interpolator)
     end
 end
 
-function BackgroundSolver(; integrator = _GRID_RULE, interpolator = nothing)
-    return BackgroundSolver(integrator, interpolator)
+function BackgroundSolver(;
+        integrator = _GRID_ALG, age_integrator = _AGE_ALG, interpolator = nothing
+    )
+    return BackgroundSolver(integrator, age_integrator, interpolator)
 end
 
 """
@@ -112,7 +120,7 @@ Base.broadcastable(sol::CosmologySolution) = Ref(sol)
 
 Compute a [`CosmologySolution`](@ref) by integrating `1/E(z)` and
 `1/((1+z) E(z))` on each interval and taking cumulative sums. The age today is
-computed by [`age`](@ref) with its own default quadrature rule.
+computed by [`age`](@ref) with `alg.age_integrator`.
 
 Supply a nonempty, strictly increasing vector or range of finite, nonnegative redshifts
 (otherwise an `ArgumentError` names the offending node). The solution keeps a reference to
@@ -120,7 +128,7 @@ Supply a nonempty, strictly increasing vector or range of finite, nonnegative re
 internally. An `interpolator` without an [`interpolant`](@ref) method throws an
 `ArgumentError` here.
 """
-function solve(
+function CommonSolve.solve(
         c::AbstractCosmology, alg::BackgroundSolver = BackgroundSolver();
         grid::AbstractVector{<:Number}
     )
@@ -134,7 +142,7 @@ function solve(
     distance_itp = _tabulate(alg.interpolator, grid, distance_integral, inv_E)
     lookback_itp = _tabulate(alg.interpolator, grid, lookback_integral, inv_E ./ (1 .+ grid))
     return CosmologySolution(
-        c, grid, distance_integral, lookback_integral, age(c), inv_E, distance_itp, lookback_itp
+        c, grid, distance_integral, lookback_integral, age(c; method = alg.age_integrator), inv_E, distance_itp, lookback_itp
     )
 end
 

@@ -5,7 +5,7 @@
 function _age_integral(c::AbstractCosmology, z::Number, method)
     s_max = sqrt(inv(1 + z))
     g = s -> 2 * inv(s * E(c, inv(s^2) - 1))
-    return integrate(g, zero(s_max), s_max, method)
+    return _integrate(g, zero(s_max), s_max, method)
 end
 
 """
@@ -13,10 +13,11 @@ end
 
 Age of the universe at redshift `z` in Gyr, `(1/H₀) ∫₀ᵃ da′ / (a′ E(a′))` with
 `a = 1/(1+z)`. Integrated in `√a`, which removes the matter-era endpoint singularity
-(radiation is not modeled), by `method` (see [`integrate`](@ref)); the default is a fixed
+(radiation is not modeled), by `method` (any Integrals.jl algorithm or `(algorithm, kwargs)` tuple, which must be an open
+rule since the integrand is a removable `0·∞` at the lower endpoint); the default is a fixed
 64-node Gauss–Legendre rule.
 """
-function age(c::AbstractCosmology, z::Number = 0; method = _AGE_RULE)
+function age(c::AbstractCosmology, z::Number = 0; method = _AGE_ALG)
     return _hubble_time_gyr(H₀(c)) * _age_integral(c, z, method)
 end
 

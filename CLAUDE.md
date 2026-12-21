@@ -5,7 +5,7 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
 `H₀` in km/s/Mpc, distances in Mpc, times in Gyr.
 
 - Layout: `src/model.jl` (types, `cosmology` builders, `E`/`H`/`w`), `src/quadrature.jl`
-  (`integrate` kernel over rules from AbstractQuadratureRules.jl), `src/distance.jl`, `src/time.jl`
+  (`_integrate` over Integrals.jl algorithms), `src/distance.jl`, `src/time.jl`
   (`age`, `lookback_time`), `src/conversion.jl`, `src/solution.jl` (`solve`/`BackgroundSolver`/
   `CosmologySolution`: the two cumulative integrals tabulated on a grid; `E`, `w`, `1/E` stay
   exact), `ext/BackgroundCosmologyDataInterpolationsExt.jl`, and
@@ -21,18 +21,19 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
   `test/reactant`). Grid-only `solve` traces via the Reactant extension (traced grids are not
   validated). Interpolated paths
   are not Reactant-compatible; do not claim more than the suite verifies.
-- Fixed rules (`GaussLegendreRule`, `AbstractQuadratureRule`, `nodes_weights`) come from
-  AbstractQuadratureRules.jl, an unregistered package pinned through `[sources]` in every
-  `Project.toml` (root, `docs`, `test/reactant`); it requires Julia 1.12, hence our floor.
-  `GaussLegendreRule(n)` needs FastGaussQuadrature loaded, so it stays a dependency.
-- Default quadrature is fixed-order Gauss–Legendre, never adaptive, so ForwardDiff duals
-  propagate through every call. Every integral goes through the dispatchable
-  `integrate(f, lo, hi, method)` (`src/quadrature.jl`) and the integrating functions take a
-  `method` keyword; keep new integrals that way and pin the defaults against adaptive
-  `QuadGK` (a test-only dependency) in the tests.
-- `ext/BackgroundCosmologyIntegralsExt.jl` adds Integrals.jl algorithms as `method`s. Build
-  its problems with `IntegralFunction{false, FullSpecialize}`: the default `AutoSpecialize`
-  costs ~4 µs and ~60 allocations per solve.
+- Default quadrature is fixed-order Gauss–Legendre (`Integrals.GaussLegendre` with nodes from
+  FastGaussQuadrature, which stays a dependency), never adaptive, so ForwardDiff duals
+  propagate through every call. Every integral goes through `_integrate(f, lo, hi, method)`
+  (`src/quadrature.jl`), which is `solve(IntegralProblem(...), alg)` for any
+  `AbstractIntegralAlgorithm` (or `(alg, kwargs)`); the integrating functions take a `method`
+  keyword. Keep new integrals that way and pin the defaults against adaptive `QuadGK` (a
+  test-only dependency) in the tests. There is no fixed-rule fast path: each solve costs ~160 bytes.
+- Build the problems with `IntegralFunction{false, FullSpecialize}`: the default `AutoSpecialize`
+  costs ~4 µs and ~60 allocations per solve. Wrap the algorithm in `_finite` (an identity
+  `ChangeOfVariables`): Integrals' default `transformation_if_inf` branches on `isinf`, which
+  breaks Reactant tracing.
+- `BackgroundSolver` carries `integrator` (the grid), `age_integrator` (the age today) and
+  `interpolator`. `solve` is `CommonSolve.solve`, qualified.
 - `distance_and_volume_grid` returns the **all-sky** volume (`4π × comoving_volume_element`)
   for parity with the Python `astrogwb` stack; `comoving_volume_element` is per steradian.
 - `cosmology(::Type, ::NamedTuple)` / `cosmology(::NamedTuple)` build from sampler

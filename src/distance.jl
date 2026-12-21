@@ -9,16 +9,17 @@ hubble_distance(c::AbstractCosmology) = SPEED_OF_LIGHT_KM_S / H₀(c)
     comoving_radial_distance(c, z) -> Number
 
 Line-of-sight comoving distance `d_c(z) = (c/H₀) ∫₀ᶻ dz′/E(z′)` in Mpc. The integral is
-evaluated by `method` (see [`integrate`](@ref)) over `[0, z]`; the default is one fixed
-40-node Gauss–Legendre rule (no adaptive branching, so ForwardDiff duals propagate).
+evaluated by `method` over `[0, z]`: any [Integrals.jl](https://github.com/SciML/Integrals.jl)
+algorithm, or an `(algorithm, kwargs)` tuple such as `(QuadGKJL(), (; reltol = 1e-12))`. The default
+is one fixed 40-node Gauss–Legendre rule (no adaptive branching, so ForwardDiff duals propagate).
 
 All the distance and volume functions below forward `method` to this integral.
 """
 function comoving_radial_distance(
-        c::AbstractCosmology, z::Number; method = _SCALAR_RULE
+        c::AbstractCosmology, z::Number; method = _SCALAR_ALG
     )
     d_h = hubble_distance(c)
-    integral = integrate(x -> inv(E(c, x)), zero(z), z, method)
+    integral = _integrate(x -> inv(E(c, x)), zero(z), z, method)
     return d_h * integral
 end
 
@@ -81,7 +82,7 @@ function comoving_volume_element(c::AbstractCosmology, z::Number; kwargs...)
 end
 
 """
-    distance_and_volume_grid(c::AbstractCosmology, z; method = GaussLegendreRule(4))
+    distance_and_volume_grid(c::AbstractCosmology, z; method = <4-node Gauss–Legendre>)
     distance_and_volume_grid(sol::CosmologySolution, z = sol.grid)
         -> (; comoving_distance, luminosity_distance, differential_comoving_volume)
 
@@ -113,7 +114,7 @@ integral always starts from the internally prepended `d_c(0) = 0`. Prefix sums m
 reassociate additions, so results agree to rounding error rather than bit for bit.
 """
 function distance_and_volume_grid(
-        c::AbstractCosmology, z::AbstractVector{<:Number}; method = _GRID_RULE
+        c::AbstractCosmology, z::AbstractVector{<:Number}; method = _GRID_ALG
     )
     inv_E = inv.(E.(c, z))
     integral = _cumulative_integral(x -> inv(E(c, x)), _interval_starts(z), z, method)

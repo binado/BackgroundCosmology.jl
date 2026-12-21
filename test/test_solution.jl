@@ -1,7 +1,7 @@
 using BackgroundCosmology
-using AbstractQuadratureRules: GaussLegendreRule
 using DataInterpolations: CubicHermiteSpline, CubicSpline, LinearInterpolation,
     PCHIPInterpolation, QuadraticSpline
+using FastGaussQuadrature: gausslegendre
 using ForwardDiff
 using Integrals
 using Test
@@ -53,17 +53,27 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
             @test_throws DomainError f(sol, 2.6)
         end
         @test luminosity_distance(sol, 0.2) ≈ 1.2 * comoving_radial_distance(sol, 0.2)
-        coarse = BackgroundSolver(; integrator = GaussLegendreRule(1))
+        coarse = BackgroundSolver(; integrator = Integrals.GaussLegendre(gausslegendre(1)...))
         @test comoving_radial_distance(solve(c, coarse; grid = nodes)) ≈
             distance_and_volume_grid(c, nodes; method = coarse.integrator).comoving_distance
-        # The age today uses `age(c)`'s own rule, not `alg.integrator`, so even a one-node
+        # The age today uses `alg.age_integrator`, not `alg.integrator`, so even a one-node
         # integrator leaves it exact; only the lookback integral changes.
         coarse_sol = solve(
-            c, BackgroundSolver(coarse.integrator, CubicHermiteSpline); grid = nodes
+            c, BackgroundSolver(; integrator = coarse.integrator, interpolator = CubicHermiteSpline);
+            grid = nodes
         )
         @test coarse_sol.age_today == age(c)
         @test age(coarse_sol, 0.0) == age(c)
         @test age(coarse_sol) == age(c) .- lookback_time(coarse_sol)
+    end
+
+    @testset "age integrator" begin
+        c = first(COSMOLOGIES)
+        @test solve(c; grid = [0.0, 1.0]).age_today == age(c)
+        crude = Integrals.GaussLegendre(; n = 3)
+        sol = solve(c, BackgroundSolver(; age_integrator = crude); grid = [0.0, 1.0])
+        @test sol.age_today == age(c; method = crude)
+        @test sol.age_today != age(c)
     end
 
     @testset "grid validation" begin

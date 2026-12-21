@@ -1,10 +1,9 @@
 module BackgroundCosmology
 
-import CommonSolve: solve
-using AbstractQuadratureRules: AbstractQuadratureRules, AbstractQuadratureRule,
-    GaussLegendreRule, nodes_weights
-# Loading FastGaussQuadrature activates the integer-order `GaussLegendreRule(n)` constructor.
-using FastGaussQuadrature: FastGaussQuadrature
+using CommonSolve: CommonSolve, solve
+using FastGaussQuadrature: gausslegendre
+using Integrals: Integrals, ChangeOfVariables, GaussLegendre, IntegralFunction, IntegralProblem
+using Integrals.SciMLBase: AbstractIntegralAlgorithm, FullSpecialize
 
 export AbstractCosmology, FlatLCDM, FlatWCDM, FlatW0WaCDM,
     BackgroundSolver, CosmologySolution, solve,
@@ -16,8 +15,7 @@ export AbstractCosmology, FlatLCDM, FlatWCDM, FlatW0WaCDM,
     comoving_volume, comoving_volume_element,
     age, lookback_time,
     hubble_constant_si,
-    distance_and_volume_grid,
-    integrate
+    distance_and_volume_grid
 
 public METERS_PER_MPC, interpolant
 
