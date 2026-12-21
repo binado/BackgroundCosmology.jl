@@ -55,7 +55,7 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         @test luminosity_distance(sol, 0.2) ≈ 1.2 * comoving_radial_distance(sol, 0.2)
         coarse = BackgroundSolver(; integrator = Integrals.GaussLegendre(gausslegendre(1)...))
         @test comoving_radial_distance(solve(c, coarse; grid = nodes)) ≈
-            distance_and_volume_grid(c, nodes; alg = coarse.integrator).comoving_distance
+            distance_and_volume_grid(c, nodes; integrator = coarse.integrator).comoving_distance
         # The age today uses `alg.age_integrator`, not `alg.integrator`, so even a one-node
         # integrator leaves it exact; only the lookback integral changes.
         coarse_sol = solve(
@@ -72,7 +72,7 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         @test solve(c; grid = [0.0, 1.0]).age_today == age(c)
         crude = Integrals.GaussLegendre(; n = 3)
         sol = solve(c, BackgroundSolver(; age_integrator = crude); grid = [0.0, 1.0])
-        @test sol.age_today == age(c; alg = crude)
+        @test sol.age_today == age(c; integrator = crude)
         @test sol.age_today != age(c)
     end
 

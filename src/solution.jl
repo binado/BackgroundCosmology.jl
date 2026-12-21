@@ -142,7 +142,7 @@ function CommonSolve.solve(
     distance_itp = _tabulate(alg.interpolator, grid, distance_integral, inv_E)
     lookback_itp = _tabulate(alg.interpolator, grid, lookback_integral, inv_E ./ (1 .+ grid))
     return CosmologySolution(
-        c, grid, distance_integral, lookback_integral, age(c; alg = alg.age_integrator), inv_E, distance_itp, lookback_itp
+        c, grid, distance_integral, lookback_integral, age(c; integrator = alg.age_integrator), inv_E, distance_itp, lookback_itp
     )
 end
 

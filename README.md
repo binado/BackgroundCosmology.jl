@@ -65,7 +65,7 @@ interval and stores both cumulative integrals on the grid. Supply a nonempty, fi
 nonnegative, strictly increasing grid (otherwise an `ArgumentError` is thrown); the
 solution keeps a reference to it, so leave it unmodified. Observables called without a redshift or with `sol.grid` return the stored values
 in fresh arrays. `E`, `w` and `hubble_parameter` are exact at any redshift, and the age
-today is computed once with `age(c; alg = alg.age_integrator)` (a 64-node Gauss–Legendre
+today is computed once with `age(c; integrator = alg.age_integrator)` (a 64-node Gauss–Legendre
 rule by default; not the solver's `integrator`). The age integrand has a removable `0·∞`
 at its lower endpoint, so `age_integrator` must be an open rule such as Gauss–Legendre or
 Gauss–Kronrod.
@@ -139,7 +139,7 @@ manually on that tag to publish its docs.
 ## Choosing the quadrature algorithm
 
 Direct calculations on a cosmology (`comoving_radial_distance` and everything built on it,
-`distance_and_volume_grid`, `age`, `lookback_time`) take an `alg` keyword that is
+`distance_and_volume_grid`, `age`, `lookback_time`) take an `integrator` keyword that is
 an [Integrals.jl](https://github.com/SciML/Integrals.jl) algorithm (any
 `SciMLBase.AbstractIntegralAlgorithm`), solved as a one-dimensional `IntegralProblem`. The
 change of variables and the grid structure stay inside the package. Use the same algorithm
@@ -150,10 +150,10 @@ as `BackgroundSolver(integrator = alg)` for both cumulative integrals, and
 using BackgroundCosmology
 using Integrals
 
-luminosity_distance(c, 2.0; alg = Integrals.GaussLegendre(; n = 80))  # higher-order fixed rule
-luminosity_distance(c, 2.0; alg = QuadGKJL())              # any SciML 1-D algorithm
-luminosity_distance(c, 2.0; alg = (QuadGKJL(), (; reltol = 1e-12)))  # with tolerances
-age(c; alg = Integrals.GaussLegendre(; n = 100))
+luminosity_distance(c, 2.0; integrator = Integrals.GaussLegendre(; n = 80))  # higher-order fixed rule
+luminosity_distance(c, 2.0; integrator = QuadGKJL())              # any SciML 1-D algorithm
+luminosity_distance(c, 2.0; integrator = (QuadGKJL(), (; reltol = 1e-12)))  # with tolerances
+age(c; integrator = Integrals.GaussLegendre(; n = 100))
 
 # the solver takes the same algorithms
 BackgroundSolver(; integrator = Integrals.GaussLegendre(; n = 8),

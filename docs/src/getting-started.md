@@ -127,13 +127,13 @@ returns the volume per steradian.
 
 ## Choosing a quadrature algorithm
 
-Direct evaluations on a cosmology accept an `alg` keyword. The default fixed-order
+Direct evaluations on a cosmology accept an `integrator` keyword. The default fixed-order
 Gauss–Legendre rules support ForwardDiff dual numbers.
 
 ```@example basics
-luminosity_distance(c, 2.0; alg = Integrals.GaussLegendre(; n = 80))
+luminosity_distance(c, 2.0; integrator = Integrals.GaussLegendre(; n = 80))
 ```
 
 Any [Integrals.jl](https://github.com/SciML/Integrals.jl) one-dimensional algorithm works. For
-example, `alg = (QuadGKJL(), (; reltol = 1e-12))` sets an explicit tolerance. To plug in
+example, `integrator = (QuadGKJL(), (; reltol = 1e-12))` sets an explicit tolerance. To plug in
 your own scheme, implement an `AbstractIntegralAlgorithm`.
