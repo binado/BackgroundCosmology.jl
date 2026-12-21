@@ -50,25 +50,19 @@ end
 
 _interval_starts(grid) = vcat(zero.(grid[1:1]), grid[1:(end - 1)])
 
-function _cumulative_integral(f::F, lo, hi, p, alg) where {F}
-    intervals = _integrate.(f, lo, hi, Ref(p), Ref(alg))
-    # Materialize numeric-wrapper arrays before the scan, including on a host grid
-    # with traced cosmology parameters (whose intervals can be a Vector of wrappers).
-    return cumsum(identity.(intervals))
-end
-
 # Every interval `[lo[i], hi[i]]` mapped onto t ∈ [-1, 1], as component `i`.
 function _interval_integrand(t, (f, lo, hi, p))
     half = (hi .- lo) ./ 2
     return half .* f.((hi .+ lo) ./ 2 .+ half .* t, Ref(p))
 end
 
-# A fixed Gauss–Legendre rule uses the same nodes on every interval, so all of them are one
-# vector-valued integral, which is faster than one solve per interval. Other algorithms stay
-# per interval: an adaptive rule would control the error of the vector's norm, not of each
-# component.
-function _cumulative_integral(f::F, lo, hi, p, alg::GaussLegendre) where {F}
+# All intervals are one vector-valued integral, which is faster than one solve per interval
+# on all but very small grids. The intervals share their evaluation points, so an adaptive
+# `alg` refines them together and applies its tolerances to the norm of the vector.
+function _cumulative_integral(f::F, lo, hi, p, alg) where {F}
     intervals = _integrate(_interval_integrand, -1.0, 1.0, (f, lo, hi, p), alg)
+    # Materialize numeric-wrapper arrays before the scan, including on a host grid
+    # with traced cosmology parameters (whose intervals can be a Vector of wrappers).
     return cumsum(identity.(intervals))
 end
 
