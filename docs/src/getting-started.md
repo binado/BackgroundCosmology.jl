@@ -125,15 +125,15 @@ caller has validated it. [`distance_and_volume_grid`](@ref) returns all-sky
 differential volume in Mpc³ per unit redshift. [`comoving_volume_element`](@ref)
 returns the volume per steradian.
 
-## Choosing a quadrature method
+## Choosing a quadrature algorithm
 
-Direct evaluations on a cosmology accept a `method` keyword. The default fixed-order
+Direct evaluations on a cosmology accept an `alg` keyword. The default fixed-order
 Gauss–Legendre rules support ForwardDiff dual numbers.
 
 ```@example basics
-luminosity_distance(c, 2.0; method = Integrals.GaussLegendre(; n = 80))
+luminosity_distance(c, 2.0; alg = Integrals.GaussLegendre(; n = 80))
 ```
 
 Any [Integrals.jl](https://github.com/SciML/Integrals.jl) one-dimensional algorithm works. For
-example, `method = (QuadGKJL(), (; reltol = 1e-12))` sets an explicit tolerance. To plug in
+example, `alg = (QuadGKJL(), (; reltol = 1e-12))` sets an explicit tolerance. To plug in
 your own scheme, implement an `AbstractIntegralAlgorithm`.

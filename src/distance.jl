@@ -9,17 +9,17 @@ hubble_distance(c::AbstractCosmology) = SPEED_OF_LIGHT_KM_S / H₀(c)
     comoving_radial_distance(c, z) -> Number
 
 Line-of-sight comoving distance `d_c(z) = (c/H₀) ∫₀ᶻ dz′/E(z′)` in Mpc. The integral is
-evaluated by `method` over `[0, z]`: any [Integrals.jl](https://github.com/SciML/Integrals.jl)
+evaluated by `alg` over `[0, z]`: any [Integrals.jl](https://github.com/SciML/Integrals.jl)
 algorithm, or an `(algorithm, kwargs)` tuple such as `(QuadGKJL(), (; reltol = 1e-12))`. The default
 is one fixed 40-node Gauss–Legendre rule (no adaptive branching, so ForwardDiff duals propagate).
 
-All the distance and volume functions below forward `method` to this integral.
+All the distance and volume functions below forward `alg` to this integral.
 """
 function comoving_radial_distance(
-        c::AbstractCosmology, z::Number; method = _SCALAR_ALG
+        c::AbstractCosmology, z::Number; alg = _SCALAR_ALG
     )
     d_h = hubble_distance(c)
-    integral = _integrate(x -> inv(E(c, x)), zero(z), z, method)
+    integral = _integrate(x -> inv(E(c, x)), zero(z), z, alg)
     return d_h * integral
 end
 
@@ -82,7 +82,7 @@ function comoving_volume_element(c::AbstractCosmology, z::Number; kwargs...)
 end
 
 """
-    distance_and_volume_grid(c::AbstractCosmology, z; method = <4-node Gauss–Legendre>)
+    distance_and_volume_grid(c::AbstractCosmology, z; alg = <4-node Gauss–Legendre>)
     distance_and_volume_grid(sol::CosmologySolution, z = sol.grid)
         -> (; comoving_distance, luminosity_distance, differential_comoving_volume)
 
@@ -93,7 +93,7 @@ evaluation pass and one cumulative quadrature between them. Distances are in Mpc
 [`comoving_volume_element`](@ref), in Mpc³ per unit redshift — the `4π` lives here, not in
 the redshift-distribution consumers, matching the Python `astrogwb` stack.
 
-The redshift integral is composite: `method` (default a fixed 4-node Gauss–Legendre
+The redshift integral is composite: `alg` (default a fixed 4-node Gauss–Legendre
 rule) is applied on each grid interval, with `0` prepended internally — matching astrogwb's `distance_and_volume_grid`
 to rounding error for the smooth integrand `1/E(z)`: `d_c = d_h · cumsum(∫ 1/E)`,
 `d_L = (1+z) · d_c`, `dV_c/dz = 4π · d_h · d_c² / E(z)`. This is the efficient batched
@@ -114,10 +114,10 @@ integral always starts from the internally prepended `d_c(0) = 0`. Prefix sums m
 reassociate additions, so results agree to rounding error rather than bit for bit.
 """
 function distance_and_volume_grid(
-        c::AbstractCosmology, z::AbstractVector{<:Number}; method = _GRID_ALG
+        c::AbstractCosmology, z::AbstractVector{<:Number}; alg = _GRID_ALG
     )
     inv_E = inv.(E.(c, z))
-    integral = _cumulative_integral(x -> inv(E(c, x)), _interval_starts(z), z, method)
+    integral = _cumulative_integral(x -> inv(E(c, x)), _interval_starts(z), z, alg)
     d_h = hubble_distance(c)
     d_c = d_h .* integral
     return _distance_and_volume_grid(z, d_h, d_c, inv_E)

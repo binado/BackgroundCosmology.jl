@@ -25,7 +25,7 @@ const _integrate = BackgroundCosmology._integrate
         _integrate(exp, 0.0, 1.0, gl(10))
     @test_throws ArgumentError _integrate(identity, 0.0, 1.0, :foo)
     err = try
-        comoving_radial_distance(COSMOLOGIES[1], 1.0; method = :foo)
+        comoving_radial_distance(COSMOLOGIES[1], 1.0; alg = :foo)
     catch e
         e
     end
@@ -43,66 +43,66 @@ end
     @test last(sol.lookback_integral) ≈ 0.8956082671818621 rtol = 1.0e-14
 end
 
-@testset "methods agree with the default" begin
+@testset "algorithms agree with the default" begin
     zs = (0.1, 1.0, 5.0, 20.0)
     for c in COSMOLOGIES, z in zs
         d0 = comoving_radial_distance(c, z)
-        @test comoving_radial_distance(c, z; method = Integrals.GaussLegendre(; n = 80)) ≈ d0 rtol = 1.0e-12
-        @test comoving_radial_distance(c, z; method = (QuadGKJL(), TIGHT)) ≈ d0 rtol = 1.0e-11
-        @test comoving_radial_distance(c, z; method = Integrals.GaussLegendre(; n = 60)) ≈ d0 rtol =
+        @test comoving_radial_distance(c, z; alg = Integrals.GaussLegendre(; n = 80)) ≈ d0 rtol = 1.0e-12
+        @test comoving_radial_distance(c, z; alg = (QuadGKJL(), TIGHT)) ≈ d0 rtol = 1.0e-11
+        @test comoving_radial_distance(c, z; alg = Integrals.GaussLegendre(; n = 60)) ≈ d0 rtol =
             1.0e-12
         # A composite rule.
         @test comoving_radial_distance(
-            c, z; method = Integrals.GaussLegendre(; n = 20, subintervals = 8)
+            c, z; alg = Integrals.GaussLegendre(; n = 20, subintervals = 8)
         ) ≈ d0 rtol = 1.0e-12
     end
     for c in COSMOLOGIES, z in (0.5, 2.0, 1000.0)
-        @test age(c, z; method = Integrals.GaussLegendre(; n = 100)) ≈ age(c, z) rtol = 1.0e-12
-        @test age(c, z; method = (QuadGKJL(), TIGHT)) ≈ age(c, z) rtol = 1.0e-11
+        @test age(c, z; alg = Integrals.GaussLegendre(; n = 100)) ≈ age(c, z) rtol = 1.0e-12
+        @test age(c, z; alg = (QuadGKJL(), TIGHT)) ≈ age(c, z) rtol = 1.0e-11
     end
     c = COSMOLOGIES[3]
     z_grid = collect(LinRange(0.0, 20.0, 129))
     g0 = distance_and_volume_grid(c, z_grid)
-    g = distance_and_volume_grid(c, z_grid; method = (QuadGKJL(), TIGHT))
+    g = distance_and_volume_grid(c, z_grid; alg = (QuadGKJL(), TIGHT))
     @test g.comoving_distance ≈ g0.comoving_distance rtol = 1.0e-11
     @test g.differential_comoving_volume ≈ g0.differential_comoving_volume rtol = 1.0e-11
 end
 
-@testset "wrappers forward `method`" begin
+@testset "wrappers forward `alg`" begin
     c = COSMOLOGIES[2]
     m = Integrals.GaussLegendre(; n = 2) # deliberately crude, so the default can't pass by accident
-    d = comoving_radial_distance(c, 2.0; method = m)
+    d = comoving_radial_distance(c, 2.0; alg = m)
     @test d != comoving_radial_distance(c, 2.0)
-    @test comoving_transverse_distance(c, 2.0; method = m) == d
-    @test luminosity_distance(c, 2.0; method = m) == 3d
-    @test angular_diameter_distance(c, 2.0; method = m) == d / 3
-    @test comoving_volume(c, 2.0; method = m) == 4π / 3 * d^3
-    @test distmod(c, 2.0; method = m) == 5 * log10(3d) + 25
-    @test comoving_volume_element(c, 2.0; method = m) ==
+    @test comoving_transverse_distance(c, 2.0; alg = m) == d
+    @test luminosity_distance(c, 2.0; alg = m) == 3d
+    @test angular_diameter_distance(c, 2.0; alg = m) == d / 3
+    @test comoving_volume(c, 2.0; alg = m) == 4π / 3 * d^3
+    @test distmod(c, 2.0; alg = m) == 5 * log10(3d) + 25
+    @test comoving_volume_element(c, 2.0; alg = m) ==
         hubble_distance(c) * d^2 / E(c, 2.0)
     z = [0.2, 1.0, 2.0]
-    grid = distance_and_volume_grid(c, z; method = m)
-    @test grid.comoving_distance[1] == comoving_radial_distance(c, first(z); method = m)
+    grid = distance_and_volume_grid(c, z; alg = m)
+    @test grid.comoving_distance[1] == comoving_radial_distance(c, first(z); alg = m)
     @test grid.comoving_distance != distance_and_volume_grid(c, z).comoving_distance
     @test grid.luminosity_distance == (1 .+ z) .* grid.comoving_distance
     # `age`'s integrand is a removable 0·∞ at √a = 0, so it needs an open rule.
     r = Integrals.GaussLegendre(; n = 3)
-    @test lookback_time(c, 1.5; method = r) == age(c, 0; method = r) - age(c, 1.5; method = r)
-    @test lookback_time(c, 1.5; method = r) != lookback_time(c, 1.5)
+    @test lookback_time(c, 1.5; alg = r) == age(c, 0; alg = r) - age(c, 1.5; alg = r)
+    @test lookback_time(c, 1.5; alg = r) != lookback_time(c, 1.5)
 end
 
-@testset "ForwardDiff through other methods" begin
+@testset "ForwardDiff through other algorithms" begin
     build(θ) = FlatW0WaCDM(θ[1], θ[2], θ[3], θ[4])
     θ0 = [67.0, 0.315, -0.9, 0.2]
     quantities = (
-        (θ, method) -> comoving_radial_distance(build(θ), 1.3; method),
-        (θ, method) -> age(build(θ), 0.5; method),
+        (θ, alg) -> comoving_radial_distance(build(θ), 1.3; alg),
+        (θ, alg) -> age(build(θ), 0.5; alg),
     )
-    methods = (Integrals.GaussLegendre(; n = 80), (QuadGKJL(), TIGHT), Integrals.GaussLegendre(; n = 60))
+    algs = (Integrals.GaussLegendre(; n = 80), (QuadGKJL(), TIGHT), Integrals.GaussLegendre(; n = 60))
     for q in quantities
         g0 = ForwardDiff.gradient(θ -> q(θ, _SCALAR_DEFAULT), θ0)
-        for method in methods
-            @test ForwardDiff.gradient(θ -> q(θ, method), θ0) ≈ g0 rtol = 1.0e-8
+        for alg in algs
+            @test ForwardDiff.gradient(θ -> q(θ, alg), θ0) ≈ g0 rtol = 1.0e-8
         end
     end
 end

@@ -13,11 +13,11 @@ _finite(alg) = ChangeOfVariables(_identity_transformation, alg)
 _finite(alg::ChangeOfVariables) = alg
 
 """
-    _integrate(f, lo, hi, method) -> typeof(f(midpoint))
+    _integrate(f, lo, hi, alg) -> typeof(f(midpoint))
 
 Integral of the smooth scalar function `f` over `[lo, hi]`. Every integral in the package
 goes through this function, with the change of variables and the grid structure handled by
-the caller. `method` is an Integrals.jl algorithm, or an `(alg, kwargs)` tuple with solver
+the caller. `alg` is an Integrals.jl algorithm, or an `(alg, kwargs)` tuple with solver
 keywords such as `(QuadGKJL(), (; reltol = 1e-12))`.
 
 The result follows `f`'s output type, so `ForwardDiff.Dual` cosmology parameters propagate;
@@ -36,20 +36,20 @@ function _integrate(f, lo, hi, (alg, kwargs)::Tuple{AbstractIntegralAlgorithm, N
     return _integrate(f, lo, hi, alg; kwargs...)
 end
 
-function _integrate(f, lo, hi, method)
+function _integrate(f, lo, hi, alg)
     throw(
         ArgumentError(
-            "`method` must be an Integrals.jl algorithm (a `SciMLBase.AbstractIntegralAlgorithm` " *
+            "`alg` must be an Integrals.jl algorithm (a `SciMLBase.AbstractIntegralAlgorithm` " *
                 "such as `Integrals.GaussLegendre(; n = 40)` or `QuadGKJL()`) or an " *
-                "`(algorithm, kwargs::NamedTuple)` tuple, got $(typeof(method))"
+                "`(algorithm, kwargs::NamedTuple)` tuple, got $(typeof(alg))"
         )
     )
 end
 
 _interval_starts(grid) = vcat(zero.(grid[1:1]), grid[1:(end - 1)])
 
-function _cumulative_integral(f, lo, hi, method)
-    intervals = ((a, b) -> _integrate(f, a, b, method)).(lo, hi)
+function _cumulative_integral(f, lo, hi, alg)
+    intervals = ((a, b) -> _integrate(f, a, b, alg)).(lo, hi)
     # Materialize numeric-wrapper arrays before the scan, including on a host grid
     # with traced cosmology parameters (whose intervals can be a Vector of wrappers).
     return cumsum(identity.(intervals))

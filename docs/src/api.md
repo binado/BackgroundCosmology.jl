@@ -54,7 +54,7 @@ METERS_PER_MPC
 ## Quadrature
 
 Every integral is a one-dimensional
-[Integrals.jl](https://github.com/SciML/Integrals.jl) problem, so the `method` keyword of the
+[Integrals.jl](https://github.com/SciML/Integrals.jl) problem, so the `alg` keyword of the
 direct functions and the `integrator`/`age_integrator` of [`BackgroundSolver`](@ref) accept any
 `SciMLBase.AbstractIntegralAlgorithm`, or an `(algorithm, kwargs::NamedTuple)` tuple. Custom
 schemes are implemented as Integrals.jl algorithms.
