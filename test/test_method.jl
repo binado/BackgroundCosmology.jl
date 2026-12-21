@@ -7,7 +7,6 @@ using Test
 const COSMOLOGIES = (
     FlatLCDM(67.0, 0.315), FlatWCDM(67.0, 0.315, -0.9), FlatW0WaCDM(67.0, 0.315, -0.9, 0.2),
 )
-const _SCALAR_DEFAULT = BackgroundCosmology._SCALAR_ALG
 const TIGHT = (; reltol = 1.0e-13, abstol = 0.0)
 
 const _integrate = BackgroundCosmology._integrate
@@ -31,7 +30,7 @@ inv_E(z, c) = inv(E(c, z))
         _integrate(expf, 0.0, 1.0, nothing, gl(10))
     @test_throws ArgumentError _integrate(idf, 0.0, 1.0, nothing, :foo)
     err = try
-        comoving_radial_distance(COSMOLOGIES[1], 1.0; integrator = :foo)
+        solve(COSMOLOGIES[1], BackgroundSolver(; integrator = :foo); grid = [1.0])
     catch e
         e
     end
@@ -49,22 +48,26 @@ end
     @test last(sol.lookback_integral) ≈ 0.8956082671818621 rtol = 1.0e-14
 end
 
+# Distance to `z` with a chosen algorithm: the solver integrates `1/E` in z′, independently
+# of the change of variables the plain method uses.
+function solved_distance(c, z, integrator)
+    sol = solve(c, BackgroundSolver(; integrator, lookback = false); grid = [z])
+    return only(comoving_radial_distance(sol))
+end
+
 @testset "algorithms agree with the default" begin
     zs = (0.1, 1.0, 5.0, 20.0)
     for c in COSMOLOGIES, z in zs
         d0 = comoving_radial_distance(c, z)
-        @test comoving_radial_distance(c, z; integrator = Integrals.GaussLegendre(; n = 80)) ≈ d0 rtol = 1.0e-12
-        @test comoving_radial_distance(c, z; integrator = (QuadGKJL(), TIGHT)) ≈ d0 rtol = 1.0e-11
-        @test comoving_radial_distance(c, z; integrator = Integrals.GaussLegendre(; n = 60)) ≈ d0 rtol =
-            1.0e-12
+        @test solved_distance(c, z, Integrals.GaussLegendre(; n = 80)) ≈ d0 rtol = 1.0e-12
+        @test solved_distance(c, z, (QuadGKJL(), TIGHT)) ≈ d0 rtol = 1.0e-11
         # A composite rule.
-        @test comoving_radial_distance(
-            c, z; integrator = Integrals.GaussLegendre(; n = 20, subintervals = 8)
-        ) ≈ d0 rtol = 1.0e-12
+        @test solved_distance(c, z, Integrals.GaussLegendre(; n = 20, subintervals = 8)) ≈
+            d0 rtol = 1.0e-12
     end
     for c in COSMOLOGIES, z in (0.5, 2.0, 1000.0)
-        @test age(c, z; integrator = Integrals.GaussLegendre(; n = 100)) ≈ age(c, z) rtol = 1.0e-12
-        @test age(c, z; integrator = (QuadGKJL(), TIGHT)) ≈ age(c, z) rtol = 1.0e-11
+        @test BackgroundCosmology._age(c, z, Integrals.GaussLegendre(; n = 100)) ≈ age(c, z) rtol = 1.0e-12
+        @test BackgroundCosmology._age(c, z, (QuadGKJL(), TIGHT)) ≈ age(c, z) rtol = 1.0e-11
     end
     c = COSMOLOGIES[3]
     z_grid = collect(LinRange(0.0, 20.0, 129))
@@ -74,41 +77,31 @@ end
     @test lookback_time(sol) ≈ lookback_time(sol0) rtol = 1.0e-11
 end
 
-@testset "wrappers forward `integrator`" begin
+@testset "solver integrator is used on each interval" begin
     c = COSMOLOGIES[2]
     m = Integrals.GaussLegendre(; n = 2) # deliberately crude, so the default can't pass by accident
-    d = comoving_radial_distance(c, 2.0; integrator = m)
-    @test d != comoving_radial_distance(c, 2.0)
-    @test comoving_transverse_distance(c, 2.0; integrator = m) == d
-    @test luminosity_distance(c, 2.0; integrator = m) == 3d
-    @test angular_diameter_distance(c, 2.0; integrator = m) == d / 3
-    @test comoving_volume(c, 2.0; integrator = m) == 4π / 3 * d^3
-    @test distmod(c, 2.0; integrator = m) == 5 * log10(3d) + 25
-    @test comoving_volume_element(c, 2.0; integrator = m) ==
-        hubble_distance(c) * d^2 / E(c, 2.0)
     z = [0.2, 1.0, 2.0]
     d_c = comoving_radial_distance(solve(c, BackgroundSolver(; integrator = m); grid = z))
-    # The grid integrates in z′ on each interval, unlike the scalar function.
     @test d_c[1] ≈ hubble_distance(c) * _integrate(inv_E, 0.0, first(z), c, m) rtol = 1.0e-14
     @test d_c != comoving_radial_distance(solve(c; grid = z))
-    # `age`'s integrand is a removable 0·∞ at √a = 0, so it needs an open rule.
-    r = Integrals.GaussLegendre(; n = 3)
-    @test lookback_time(c, 1.5; integrator = r) == age(c, 0; integrator = r) - age(c, 1.5; integrator = r)
-    @test lookback_time(c, 1.5; integrator = r) != lookback_time(c, 1.5)
 end
 
 @testset "ForwardDiff through other algorithms" begin
     build(θ) = FlatW0WaCDM(θ[1], θ[2], θ[3], θ[4])
     θ0 = [67.0, 0.315, -0.9, 0.2]
+    function solved(θ, alg)
+        solver = BackgroundSolver(; integrator = alg, age_integrator = alg)
+        return solve(build(θ), solver; grid = [0.5, 1.3])
+    end
     quantities = (
-        (θ, alg) -> comoving_radial_distance(build(θ), 1.3; integrator = alg),
-        (θ, alg) -> age(build(θ), 0.5; integrator = alg),
+        (sol -> last(comoving_radial_distance(sol)), θ -> comoving_radial_distance(build(θ), 1.3)),
+        (sol -> first(age(sol)), θ -> age(build(θ), 0.5)),
     )
     algs = (Integrals.GaussLegendre(; n = 80), (QuadGKJL(), TIGHT), Integrals.GaussLegendre(; n = 60))
-    for q in quantities
-        g0 = ForwardDiff.gradient(θ -> q(θ, _SCALAR_DEFAULT), θ0)
+    for (q, plain) in quantities
+        g0 = ForwardDiff.gradient(plain, θ0)
         for alg in algs
-            @test ForwardDiff.gradient(θ -> q(θ, alg), θ0) ≈ g0 rtol = 1.0e-8
+            @test ForwardDiff.gradient(θ -> q(solved(θ, alg)), θ0) ≈ g0 rtol = 1.0e-8
         end
     end
 end
@@ -125,9 +118,11 @@ end
             @test comoving_radial_distance(c, z) ≈ reference(c, z) rtol = 1.0e-12
         end
         horizon = comoving_radial_distance(c, Inf)
-        @test horizon ≈
-            comoving_radial_distance(c, Inf; integrator = Integrals.GaussLegendre(; n = 400)) rtol = 1.0e-13
-        @test comoving_radial_distance(c, Inf; integrator = (HCubatureJL(), TIGHT)) ≈ horizon rtol = 1.0e-11
+        # The same integral in `u`, whose upper limit is 1 at z = Inf, on other algorithms.
+        in_u(alg) = hubble_distance(c) *
+            _integrate(BackgroundCosmology._radial_integrand, 0.0, 1.0, c, alg)
+        @test in_u(Integrals.GaussLegendre(; n = 400)) ≈ horizon rtol = 1.0e-13
+        @test in_u((HCubatureJL(), TIGHT)) ≈ horizon rtol = 1.0e-11
         @test horizon > comoving_radial_distance(c, 1.0e8)
     end
     # Small and negative redshifts keep full relative accuracy.

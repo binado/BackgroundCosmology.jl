@@ -68,7 +68,7 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         @test solve(c; grid = [0.0, 1.0]).age_today == age(c)
         crude = Integrals.GaussLegendre(; n = 3)
         sol = solve(c, BackgroundSolver(; age_integrator = crude); grid = [0.0, 1.0])
-        @test sol.age_today == age(c; integrator = crude)
+        @test sol.age_today == BackgroundCosmology._age(c, 0, crude)
         @test sol.age_today != age(c)
     end
 
