@@ -23,7 +23,7 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
   are not Reactant-compatible; do not claim more than the suite verifies.
 - Fixed rules (`GaussLegendreRule`, `AbstractQuadratureRule`, `nodes_weights`) come from
   AbstractQuadratureRules.jl, an unregistered package pinned through `[sources]` in every
-  `Project.toml` (root, `docs`, `test/reactant`); it requires Julia 1.13, hence our floor.
+  `Project.toml` (root, `docs`, `test/reactant`); it requires Julia 1.12, hence our floor.
   `GaussLegendreRule(n)` needs FastGaussQuadrature loaded, so it stays a dependency.
 - Default quadrature is fixed-order Gauss–Legendre, never adaptive, so ForwardDiff duals
   propagate through every call. Every integral goes through the dispatchable
@@ -38,6 +38,6 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
 - `cosmology(::Type, ::NamedTuple)` / `cosmology(::NamedTuple)` build from sampler
   hyperparameters and ignore extra keys; keep them.
 - Format with Runic (`just install-runic` once, then `just fmt`; CI runs `just fmt-check`).
-- Test with `just test` (Julia 1.13; includes Aqua, and JET where available).
+- Test with `just test` (Julia 1.12; includes Aqua, and JET where available).
 - Conventional Commits. Do not add dependencies on GWDistributions or any `GWBackground*`
   package, not even in the test target.

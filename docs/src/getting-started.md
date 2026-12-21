@@ -6,7 +6,7 @@ CurrentModule = BackgroundCosmology
 
 ## Installation
 
-On Julia 1.13 or later, install directly from GitHub.
+On Julia 1.12 or later, install directly from GitHub.
 
 ```julia
 using Pkg

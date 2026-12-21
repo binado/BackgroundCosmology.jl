@@ -9,5 +9,5 @@ AbstractQuadratureRules = {rev = "main", url = "https://github.com/binado/Abstra
 BackgroundCosmology = {path = "../.."}
 
 [compat]
-Reactant = "0.2.318"
-julia = "1.13"
+Reactant = "0.2.294"
+julia = "1.12"

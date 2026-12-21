@@ -102,13 +102,13 @@ cosmology((H₀ = 67.0, Ωₘ = 0.315, Ξ₀ = 1.2))   # FlatLCDM(67.0, 0.315)
 ```
 just install-runic   # once
 just fmt             # format with Runic
-just test            # Pkg.test() on Julia 1.13
+just test            # Pkg.test() on Julia 1.12
 just test-reactant   # opt-in Reactant CPU tests (installs a separate environment)
 ```
 
 ### Build the documentation
 
-From the repository root, use Julia 1.13 to build the site and run the examples.
+From the repository root, use Julia 1.12 to build the site and run the examples.
 
 ```sh
 julia --project=docs -e 'using Pkg; Pkg.instantiate()'
@@ -208,7 +208,7 @@ end
 @compile distances(c, z_grid)
 ```
 
-Verified with Julia 1.13.5 and Reactant 0.2.318 on CPU with Float64 calculations.
+Verified with Julia 1.12.5 and Reactant 0.2.318 on CPU with Float64 calculations.
 The opt-in test suite covers all three models,
 `E`, `hubble_parameter`, the distance and volume functions, `age`, `lookback_time` and
 `distance_and_volume_grid`. Adaptive/custom integration methods and `hubble_constant_si`
