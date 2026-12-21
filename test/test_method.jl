@@ -12,18 +12,24 @@ const TIGHT = (; reltol = 1.0e-13, abstol = 0.0)
 
 const _integrate = BackgroundCosmology._integrate
 
+# Integrands take `(x, p)`, as in an `IntegralProblem`.
+expf(x, _) = exp(x)
+idf(x, _) = x
+dualf(x, _) = ForwardDiff.Dual(x, 1.0)
+inv_E(z, c) = inv(E(c, z))
+
 @testset "_integrate" begin
     gl(n) = Integrals.GaussLegendre(; n)
-    @test _integrate(exp, 0.0, 1.0, gl(10)) ≈ exp(1) - 1 rtol = 1.0e-14
-    @test _integrate(exp, 0.0, 1.0, (QuadGKJL(), TIGHT)) ≈ exp(1) - 1 rtol = 1.0e-13
+    @test _integrate(expf, 0.0, 1.0, nothing, gl(10)) ≈ exp(1) - 1 rtol = 1.0e-14
+    @test _integrate(expf, 0.0, 1.0, nothing, (QuadGKJL(), TIGHT)) ≈ exp(1) - 1 rtol = 1.0e-13
     # f's output type is kept, so dual-valued integrands work.
-    @test _integrate(x -> ForwardDiff.Dual(x, 1.0), 0.0, 1.0, gl(3)) isa ForwardDiff.Dual
+    @test _integrate(dualf, 0.0, 1.0, nothing, gl(3)) isa ForwardDiff.Dual
     # Composite rules and a precomputed-node constructor go through the same path.
-    @test _integrate(exp, 0.0, 1.0, Integrals.GaussLegendre(; n = 5, subintervals = 4)) ≈
+    @test _integrate(expf, 0.0, 1.0, nothing, Integrals.GaussLegendre(; n = 5, subintervals = 4)) ≈
         exp(1) - 1 rtol = 1.0e-14
-    @test _integrate(exp, 0.0, 1.0, Integrals.GaussLegendre(gausslegendre(10)...)) ==
-        _integrate(exp, 0.0, 1.0, gl(10))
-    @test_throws ArgumentError _integrate(identity, 0.0, 1.0, :foo)
+    @test _integrate(expf, 0.0, 1.0, nothing, Integrals.GaussLegendre(gausslegendre(10)...)) ==
+        _integrate(expf, 0.0, 1.0, nothing, gl(10))
+    @test_throws ArgumentError _integrate(idf, 0.0, 1.0, nothing, :foo)
     err = try
         comoving_radial_distance(COSMOLOGIES[1], 1.0; integrator = :foo)
     catch e
@@ -84,7 +90,7 @@ end
     grid = distance_and_volume_grid(c, z; integrator = m)
     # The grid integrates in z′ on each interval, unlike the scalar function.
     @test grid.comoving_distance[1] ≈
-        hubble_distance(c) * _integrate(x -> inv(E(c, x)), 0.0, first(z), m) rtol = 1.0e-14
+        hubble_distance(c) * _integrate(inv_E, 0.0, first(z), c, m) rtol = 1.0e-14
     @test grid.comoving_distance != distance_and_volume_grid(c, z).comoving_distance
     @test grid.luminosity_distance == (1 .+ z) .* grid.comoving_distance
     # `age`'s integrand is a removable 0·∞ at √a = 0, so it needs an open rule.
@@ -114,7 +120,7 @@ end
     # change of variables.
     function reference(c, z)
         alg = Integrals.GaussLegendre(; n = 50, subintervals = 4000)
-        return hubble_distance(c) * _integrate(x -> inv(E(c, x)), 0.0, z, alg)
+        return hubble_distance(c) * _integrate(inv_E, 0.0, z, c, alg)
     end
     for c in COSMOLOGIES
         for z in (100.0, 1100.0, 1.0e4)

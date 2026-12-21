@@ -5,6 +5,12 @@ Hubble distance `c / H₀` in Mpc.
 """
 hubble_distance(c::AbstractCosmology) = SPEED_OF_LIGHT_KM_S / H₀(c)
 
+# dz′/E(z′) in the variable u = 1 - 1/√(1+z′), so that z′ = u(2 - u)/s² with s = 1 - u.
+function _radial_integrand(u, c)
+    s = 1 - u
+    return 2 / (s^3 * E(c, u * (2 - u) / s^2))
+end
+
 """
     comoving_radial_distance(c, z) -> Number
 
@@ -27,11 +33,8 @@ function comoving_radial_distance(
     # u = 1 - s with s = 1/√(1+z′), the variable `age` integrates in. Working in `u` and
     # forming the upper limit with `expm1` keeps full relative accuracy at small `z`.
     u_max = -expm1(-log1p(z) / 2)
-    integrand = u -> begin
-        s = 1 - u
-        return 2 / (s^3 * E(c, u * (2 - u) / s^2)) # dz′/E(z′), with z′ = u(2 - u)/s²
-    end
-    return hubble_distance(c) * _integrate(integrand, zero(u_max), u_max, integrator)
+    integral = _integrate(_radial_integrand, zero(u_max), u_max, c, integrator)
+    return hubble_distance(c) * integral
 end
 
 """
@@ -129,7 +132,7 @@ function distance_and_volume_grid(
         c::AbstractCosmology, z::AbstractVector{<:Number}; integrator = _GRID_ALG
     )
     inv_E = inv.(E.(c, z))
-    integral = _cumulative_integral(x -> inv(E(c, x)), _interval_starts(z), z, integrator)
+    integral = _cumulative_integral(_distance_integrand, _interval_starts(z), z, c, integrator)
     d_h = hubble_distance(c)
     d_c = d_h .* integral
     return _distance_and_volume_grid(z, d_h, d_c, inv_E)

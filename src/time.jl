@@ -2,10 +2,11 @@
 # s = √a. The integrand behaves like s²/√Ωₘ as s → 0 (matter domination), so unlike the
 # 1/(a E) form in `a` it is smooth at the lower end and a fixed Gauss–Legendre rule
 # converges geometrically.
+_age_integrand(s, c) = 2 * inv(s * E(c, inv(s^2) - 1))
+
 function _age_integral(c::AbstractCosmology, z::Number, integrator)
     s_max = sqrt(inv(1 + z))
-    g = s -> 2 * inv(s * E(c, inv(s^2) - 1))
-    return _integrate(g, zero(s_max), s_max, integrator)
+    return _integrate(_age_integrand, zero(s_max), s_max, c, integrator)
 end
 
 """

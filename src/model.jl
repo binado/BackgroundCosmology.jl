@@ -77,8 +77,7 @@ function _cosmology(H₀, Ωₘ, ::Nothing, ::Number)
 end
 
 function cosmology(::Type{C}, h::NamedTuple) where {C <: AbstractCosmology}
-    fn = fieldnames(C)
-    return C(ntuple(i -> h[fn[i]], Val(length(fn)))...)
+    return C(NamedTuple{fieldnames(C)}(h)...)
 end
 
 function cosmology(h::NamedTuple)
@@ -115,6 +114,10 @@ Dimensionless Hubble parameter `E(z) = H(z) / H₀`.
 function E(c::AbstractCosmology, z::Number)
     return sqrt(Ωₘ(c) * (1 + z)^3 + (1 - Ωₘ(c)) * _de_density_ratio(c, z))
 end
+
+# Integrands of the two cumulative integrals: d(d_c/d_h)/dz and d(t_L H₀)/dz.
+_distance_integrand(z, c) = inv(E(c, z))
+_lookback_integrand(z, c) = _distance_integrand(z, c) / (1 + z)
 
 """
     hubble_parameter(c::AbstractCosmology, z) -> Number
