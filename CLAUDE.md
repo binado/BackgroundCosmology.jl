@@ -27,8 +27,8 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
   propagate through every call. Every integral goes through `_integrate(f, lo, hi, p, alg)`
   (`src/quadrature.jl`), which is `solve(IntegralProblem(...), alg)` (integrands are top-level
   `f(x, p)` functions with data passed as `p`, never closures) for any
-  `AbstractIntegralAlgorithm` (or `(alg, kwargs)`); the integrating functions take an `integrator`
-  keyword. Keep new integrals that way and pin the defaults against adaptive `QuadGK` (a
+  `AbstractIntegralAlgorithm` (or `(alg, kwargs)`). Plain methods (`f(c, z)`) take no algorithm and
+  use the fixed defaults; a custom one is chosen only through `BackgroundSolver`. Keep new integrals that way and pin the defaults against adaptive `QuadGK` (a
   test-only dependency) in the tests. There is no fixed-rule fast path: each solve costs ~160 bytes.
 - Build the problems with `IntegralFunction{false, FullSpecialize}`: the default `AutoSpecialize`
   costs ~4 µs and ~60 allocations per solve. Wrap the algorithm in `_finite` (an identity

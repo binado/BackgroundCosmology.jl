@@ -58,7 +58,7 @@ end
 
 Configuration for [`solve`](@ref). `integrator` integrates the two cumulative integrals on
 each grid interval (default a fixed 4-node Gauss–Legendre rule); `age_integrator` computes
-the age today with [`age`](@ref) (default a fixed 64-node rule). Both are
+the age today, in the variable of [`age`](@ref) (default a fixed 64-node rule). Both are
 [Integrals.jl](https://github.com/SciML/Integrals.jl) algorithms, optionally paired with
 solver keywords as `(QuadGKJL(), (; reltol = 1e-12))`. The age integrand has a removable
 `0·∞` at its lower endpoint, so `age_integrator` must be an open rule (Gauss–Legendre and
@@ -141,7 +141,7 @@ Base.broadcastable(sol::CosmologySolution) = Ref(sol)
 
 Compute a [`CosmologySolution`](@ref) by integrating `1/E(z)` and
 `1/((1+z) E(z))` on each interval and taking cumulative sums. The age today is
-computed by [`age`](@ref) with `alg.age_integrator`.
+computed with `alg.age_integrator`, as in [`age`](@ref).
 
 Supply a nonempty, strictly increasing vector or range of finite, nonnegative redshifts
 (otherwise an `ArgumentError` names the offending node). The solution keeps a reference to
@@ -165,7 +165,7 @@ function CommonSolve.solve(
     distance_itp = _tabulate(alg.interpolator, grid, distance_integral, inv_E)
     lookback_itp = _tabulate(alg.interpolator, grid, lookback_integral, inv_E ./ (1 .+ grid))
     return CosmologySolution(
-        c, grid, distance_integral, lookback_integral, age(c; integrator = alg.age_integrator), inv_E, distance_itp, lookback_itp
+        c, grid, distance_integral, lookback_integral, _age(c, 0, alg.age_integrator), inv_E, distance_itp, lookback_itp
     )
 end
 

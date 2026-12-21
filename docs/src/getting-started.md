@@ -129,11 +129,13 @@ solution that only needs times.
 
 ## Choosing a quadrature algorithm
 
-Direct evaluations on a cosmology accept an `integrator` keyword. The default fixed-order
-Gauss–Legendre rules support ForwardDiff dual numbers.
+Direct evaluations on a cosmology use fixed-order Gauss–Legendre rules, which support
+ForwardDiff dual numbers. To choose the algorithm, solve with a [`BackgroundSolver`](@ref):
 
 ```@example basics
-luminosity_distance(c, 2.0; integrator = Integrals.GaussLegendre(; n = 80))
+using Integrals
+alg = BackgroundSolver(; integrator = Integrals.GaussLegendre(; n = 80))
+luminosity_distance(solve(c, alg; grid = [2.0]))
 ```
 
 Any [Integrals.jl](https://github.com/SciML/Integrals.jl) one-dimensional algorithm works. For

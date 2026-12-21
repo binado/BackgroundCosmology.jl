@@ -20,20 +20,15 @@ The integral is taken in `u = 1 - 1/√(1+z′)` over `[0, 1 - 1/√(1+z)]`, whi
 high-redshift tail: `z = Inf` gives the particle horizon. That horizon is infinite without
 matter (`Ωₘ = 0`), which is not detected: the result at `z = Inf` is then meaningless.
 
-`integrator` is any [Integrals.jl](https://github.com/SciML/Integrals.jl) algorithm, or an
-`(algorithm, kwargs)` tuple such as `(QuadGKJL(), (; reltol = 1e-12))`. At `z = Inf` it must be
-an open rule, since the integrand is a removable `0·∞` at `u = 1`. The default is one fixed
-40-node Gauss–Legendre rule (no adaptive branching, so ForwardDiff duals propagate).
-
-All the distance and volume functions below forward `integrator` to this integral.
+The quadrature is one fixed 40-node Gauss–Legendre rule (no adaptive branching, so
+ForwardDiff duals propagate). To choose the algorithm, use [`solve`](@ref) with a
+[`BackgroundSolver`](@ref).
 """
-function comoving_radial_distance(
-        c::AbstractCosmology, z::Number; integrator = _SCALAR_ALG
-    )
+function comoving_radial_distance(c::AbstractCosmology, z::Number)
     # u = 1 - s with s = 1/√(1+z′), the variable `age` integrates in. Working in `u` and
     # forming the upper limit with `expm1` keeps full relative accuracy at small `z`.
     u_max = -expm1(-log1p(z) / 2)
-    integral = _integrate(_radial_integrand, zero(u_max), u_max, c, integrator)
+    integral = _integrate(_radial_integrand, zero(u_max), u_max, c, _SCALAR_ALG)
     return hubble_distance(c) * integral
 end
 
@@ -43,8 +38,8 @@ end
 Transverse comoving distance in Mpc. The models are flat, so this is
 [`comoving_radial_distance`](@ref).
 """
-function comoving_transverse_distance(c::AbstractCosmology, z::Number; kwargs...)
-    return comoving_radial_distance(c, z; kwargs...)
+function comoving_transverse_distance(c::AbstractCosmology, z::Number)
+    return comoving_radial_distance(c, z)
 end
 
 """
@@ -52,8 +47,8 @@ end
 
 Angular-diameter distance `d_c / (1 + z)` in Mpc.
 """
-function angular_diameter_distance(c::AbstractCosmology, z::Number; kwargs...)
-    return comoving_transverse_distance(c, z; kwargs...) / (1 + z)
+function angular_diameter_distance(c::AbstractCosmology, z::Number)
+    return comoving_transverse_distance(c, z) / (1 + z)
 end
 
 """
@@ -61,8 +56,8 @@ end
 
 Luminosity distance `(1 + z) d_c` in Mpc.
 """
-function luminosity_distance(c::AbstractCosmology, z::Number; kwargs...)
-    return (1 + z) * comoving_transverse_distance(c, z; kwargs...)
+function luminosity_distance(c::AbstractCosmology, z::Number)
+    return (1 + z) * comoving_transverse_distance(c, z)
 end
 
 """
@@ -70,8 +65,8 @@ end
 
 Distance modulus `5 log₁₀(d_L / Mpc) + 25`.
 """
-function distmod(c::AbstractCosmology, z::Number; kwargs...)
-    return 5 * log10(luminosity_distance(c, z; kwargs...)) + 25
+function distmod(c::AbstractCosmology, z::Number)
+    return 5 * log10(luminosity_distance(c, z)) + 25
 end
 
 """
@@ -80,8 +75,8 @@ end
 Full-sky comoving volume `4π d_c³ / 3` out to redshift `z`, in Mpc³ (flat models, so the
 transverse and radial comoving distances coincide).
 """
-function comoving_volume(c::AbstractCosmology, z::Number; kwargs...)
-    return 4π / 3 * comoving_transverse_distance(c, z; kwargs...)^3
+function comoving_volume(c::AbstractCosmology, z::Number)
+    return 4π / 3 * comoving_transverse_distance(c, z)^3
 end
 
 """
@@ -90,6 +85,6 @@ end
 Comoving volume element **per steradian**, `dV_c/dz/dΩ = (c/H₀) d_c² / E(z)`, in
 Mpc³ sr⁻¹ (same convention as Cosmology.jl). Multiply by `4π` for the all-sky value.
 """
-function comoving_volume_element(c::AbstractCosmology, z::Number; kwargs...)
-    return hubble_distance(c) * comoving_transverse_distance(c, z; kwargs...)^2 / E(c, z)
+function comoving_volume_element(c::AbstractCosmology, z::Number)
+    return hubble_distance(c) * comoving_transverse_distance(c, z)^2 / E(c, z)
 end
