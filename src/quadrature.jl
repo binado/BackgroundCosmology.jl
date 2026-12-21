@@ -1,5 +1,5 @@
 # Every integral in the package is a one-dimensional SciML problem,
-# `solve(IntegralProblem(g, (lo, hi)), alg)`, so `alg` can be any
+# `solve(IntegralProblem(g, (lo, hi), p), alg)`, so `alg` can be any
 # `SciMLBase.AbstractIntegralAlgorithm` from Integrals.jl.
 
 # Identity change of variables. Without it Integrals.jl wraps every tuple domain in
@@ -13,30 +13,32 @@ _finite(alg) = ChangeOfVariables(_identity_transformation, alg)
 _finite(alg::ChangeOfVariables) = alg
 
 """
-    _integrate(f, lo, hi, alg) -> typeof(f(midpoint))
+    _integrate(f, lo, hi, p, alg) -> typeof(f(midpoint, p))
 
-Integral of the smooth scalar function `f` over `[lo, hi]`. Every integral in the package
-goes through this function, with the change of variables and the grid structure handled by
-the caller. `alg` is an Integrals.jl algorithm, or an `(alg, kwargs)` tuple with solver
-keywords such as `(QuadGKJL(), (; reltol = 1e-12))`.
+Integral of the smooth scalar function `x -> f(x, p)` over `[lo, hi]`. Every integral in
+the package goes through this function, with the change of variables and the grid structure
+handled by the caller. `f` is a top-level function and `p` carries its data (usually the
+cosmology), as in `IntegralProblem(f, domain, p)`, so no integrand needs a closure. `alg` is
+an Integrals.jl algorithm, or an `(alg, kwargs)` tuple with solver keywords such as
+`(QuadGKJL(), (; reltol = 1e-12))`.
 
 The result follows `f`'s output type, so `ForwardDiff.Dual` cosmology parameters propagate;
 fixed (non-adaptive) rules do this for free.
 """
-function _integrate(f, lo, hi, alg::AbstractIntegralAlgorithm; kwargs...)
+function _integrate(f::F, lo, hi, p, alg::AbstractIntegralAlgorithm; kwargs...) where {F}
     # `FullSpecialize` is essential: the default `AutoSpecialize` wraps the integrand in a
     # type-erased callable, which costs ~4 µs and ~60 allocations per `solve`; specialized,
     # the overhead is ~0.1 µs.
-    g = IntegralFunction{false, FullSpecialize}((x, _) -> f(x), nothing)
-    return solve(IntegralProblem(g, (lo, hi)), _finite(alg); kwargs...).u
+    g = IntegralFunction{false, FullSpecialize}(f, nothing)
+    return solve(IntegralProblem(g, (lo, hi), p), _finite(alg); kwargs...).u
 end
 
 # Tolerances, e.g. `(QuadGKJL(), (; reltol = 1.0e-12))`.
-function _integrate(f, lo, hi, (alg, kwargs)::Tuple{AbstractIntegralAlgorithm, NamedTuple})
-    return _integrate(f, lo, hi, alg; kwargs...)
+function _integrate(f, lo, hi, p, (alg, kwargs)::Tuple{AbstractIntegralAlgorithm, NamedTuple})
+    return _integrate(f, lo, hi, p, alg; kwargs...)
 end
 
-function _integrate(f, lo, hi, alg)
+function _integrate(f, lo, hi, p, alg)
     throw(
         ArgumentError(
             "`alg` must be an Integrals.jl algorithm (a `SciMLBase.AbstractIntegralAlgorithm` " *
@@ -48,8 +50,8 @@ end
 
 _interval_starts(grid) = vcat(zero.(grid[1:1]), grid[1:(end - 1)])
 
-function _cumulative_integral(f, lo, hi, alg)
-    intervals = ((a, b) -> _integrate(f, a, b, alg)).(lo, hi)
+function _cumulative_integral(f::F, lo, hi, p, alg) where {F}
+    intervals = _integrate.(f, lo, hi, Ref(p), Ref(alg))
     # Materialize numeric-wrapper arrays before the scan, including on a host grid
     # with traced cosmology parameters (whose intervals can be a Vector of wrappers).
     return cumsum(identity.(intervals))

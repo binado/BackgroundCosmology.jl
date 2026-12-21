@@ -23,13 +23,19 @@ methods for `CubicHermiteSpline` (uses `dydx`; recommended), `PCHIPInterpolation
 
 ```julia
 struct Linear end
-function BackgroundCosmology.interpolant(::Linear, z, y, dydx)
-    return x -> begin
-        i = clamp(searchsortedlast(z, x), 1, length(z) - 1)
-        t = (x - z[i]) / (z[i + 1] - z[i])
-        (1 - t) * y[i] + t * y[i + 1]
-    end
+
+struct LinearTable{Z, Y}
+    z::Z
+    y::Y
 end
+
+function (itp::LinearTable)(x)
+    i = clamp(searchsortedlast(itp.z, x), 1, length(itp.z) - 1)
+    t = (x - itp.z[i]) / (itp.z[i + 1] - itp.z[i])
+    return (1 - t) * itp.y[i] + t * itp.y[i + 1]
+end
+
+BackgroundCosmology.interpolant(::Linear, z, y, dydx) = LinearTable(z, y)
 ```
 """
 function interpolant(method, z, y, dydx)
@@ -134,10 +140,8 @@ function CommonSolve.solve(
     )
     _check_grid(grid)
     lo = _interval_starts(grid)
-    distance_integrand = z -> inv(E(c, z))
-    lookback_integrand = z -> distance_integrand(z) / (1 + z)
-    distance_integral = _cumulative_integral(distance_integrand, lo, grid, alg.integrator)
-    lookback_integral = _cumulative_integral(lookback_integrand, lo, grid, alg.integrator)
+    distance_integral = _cumulative_integral(_distance_integrand, lo, grid, c, alg.integrator)
+    lookback_integral = _cumulative_integral(_lookback_integrand, lo, grid, c, alg.integrator)
     inv_E = inv.(E.(c, grid))
     distance_itp = _tabulate(alg.interpolator, grid, distance_integral, inv_E)
     lookback_itp = _tabulate(alg.interpolator, grid, lookback_integral, inv_E ./ (1 .+ grid))
@@ -216,7 +220,7 @@ end
 function _sample(sol, itp, values, z::AbstractVector{<:Number})
     z === sol.grid && return values
     itp = _require_interpolant(itp)
-    foreach(x -> _check_query(sol, x), z)
+    foreach(Base.Fix1(_check_query, sol), z)
     return map(itp, z)
 end
 

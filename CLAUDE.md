@@ -23,8 +23,9 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
   are not Reactant-compatible; do not claim more than the suite verifies.
 - Default quadrature is fixed-order Gauss–Legendre (`Integrals.GaussLegendre` with nodes from
   FastGaussQuadrature, which stays a dependency), never adaptive, so ForwardDiff duals
-  propagate through every call. Every integral goes through `_integrate(f, lo, hi, alg)`
-  (`src/quadrature.jl`), which is `solve(IntegralProblem(...), alg)` for any
+  propagate through every call. Every integral goes through `_integrate(f, lo, hi, p, alg)`
+  (`src/quadrature.jl`), which is `solve(IntegralProblem(...), alg)` (integrands are top-level
+  `f(x, p)` functions with data passed as `p`, never closures) for any
   `AbstractIntegralAlgorithm` (or `(alg, kwargs)`); the integrating functions take an `integrator`
   keyword. Keep new integrals that way and pin the defaults against adaptive `QuadGK` (a
   test-only dependency) in the tests. There is no fixed-rule fast path: each solve costs ~160 bytes.
