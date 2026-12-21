@@ -8,7 +8,8 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
   (`_integrate` over Integrals.jl algorithms), `src/distance.jl`, `src/time.jl`
   (`age`, `lookback_time`), `src/conversion.jl`, `src/solution.jl` (`solve`/`BackgroundSolver`/
   `CosmologySolution`: the two cumulative integrals tabulated on a grid; `E`, `w`, `1/E` stay
-  exact), `ext/BackgroundCosmologyDataInterpolationsExt.jl`, and
+  exact; `BackgroundSolver(distance = false)` / `(lookback = false)` skip one, held as type
+  parameters so `solve` stays type stable), `ext/BackgroundCosmologyDataInterpolationsExt.jl`, and
   `ext/BackgroundCosmologyReactantExt.jl` (skips `_check_grid` for `Reactant.TracedRArray{<:Any,1}`).
 - Interpolation is our own interface with no hard dependency: `BackgroundSolver(interpolator = m)`
   calls the public `interpolant(m, z, y, dydx)`, which returns a ForwardDiff-compatible callable.
@@ -17,7 +18,7 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
   (`CubicHermiteSpline`, `PCHIPInterpolation`, `CubicSpline`, `QuadraticSpline`,
   `LinearInterpolation`); never add methods to DataInterpolations' own functions. Range
   checks (`DomainError` outside `[0, last(grid)]`) stay in package code.
-- Reactant: direct evaluations and `distance_and_volume_grid(c, z)` trace (opt-in suite in
+- Reactant: direct evaluations trace (opt-in suite in
   `test/reactant`). Grid-only `solve` traces via the Reactant extension (traced grids are not
   validated). Interpolated paths
   are not Reactant-compatible; do not claim more than the suite verifies.
@@ -35,8 +36,7 @@ BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) wi
   breaks Reactant tracing.
 - `BackgroundSolver` carries `integrator` (the grid), `age_integrator` (the age today) and
   `interpolator`. `solve` is `CommonSolve.solve`, qualified.
-- `distance_and_volume_grid` returns the **all-sky** volume (`4π × comoving_volume_element`)
-  for parity with the Python `astrogwb` stack; `comoving_volume_element` is per steradian.
+- `comoving_volume_element` is per steradian; the all-sky `dV_c/dz` is `4π` times it.
 - `cosmology(::Type, ::NamedTuple)` / `cosmology(::NamedTuple)` build from sampler
   hyperparameters and ignore extra keys; keep them.
 - Format with Runic (`just install-runic` once, then `just fmt`; CI runs `just fmt-check`).

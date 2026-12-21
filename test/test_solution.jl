@@ -31,12 +31,6 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
             @test f(sol, queries) ≈ f.(sol, queries) rtol = 1.0e-14
             @test all(isapprox.(f(sol, queries), f.(c, queries); rtol = 2.0e-9))
         end
-        tab = distance_and_volume_grid(c, grid)
-        @test distance_and_volume_grid(sol) == tab
-        @test distance_and_volume_grid(sol, queries).luminosity_distance ≈
-            luminosity_distance(sol, queries)
-        @test luminosity_distance(sol) ≈ tab.luminosity_distance
-        @test 4π .* comoving_volume_element(sol) ≈ tab.differential_comoving_volume
     end
 
     @testset "algorithm and domain" begin
@@ -55,7 +49,9 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         @test luminosity_distance(sol, 0.2) ≈ 1.2 * comoving_radial_distance(sol, 0.2)
         coarse = BackgroundSolver(; integrator = Integrals.GaussLegendre(gausslegendre(1)...))
         @test comoving_radial_distance(solve(c, coarse; grid = nodes)) ≈
-            distance_and_volume_grid(c, nodes; integrator = coarse.integrator).comoving_distance
+            hubble_distance(c) .* cumsum(
+            _integrate.(inv_E, [0.0; nodes[1:(end - 1)]], nodes, Ref(c), Ref(coarse.integrator))
+        )
         # The age today uses `alg.age_integrator`, not `alg.integrator`, so even a one-node
         # integrator leaves it exact; only the lookback integral changes.
         coarse_sol = solve(
@@ -74,6 +70,39 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         sol = solve(c, BackgroundSolver(; age_integrator = crude); grid = [0.0, 1.0])
         @test sol.age_today == age(c; integrator = crude)
         @test sol.age_today != age(c)
+    end
+
+    @testset "skipped integrals" begin
+        c = last(COSMOLOGIES)
+        nodes = [0.0, 0.5, 1.0, 2.0]
+        distances = (
+            comoving_radial_distance, comoving_transverse_distance, angular_diameter_distance,
+            luminosity_distance, distmod, comoving_volume, comoving_volume_element,
+        )
+        times = (lookback_time, age)
+        for interpolator in (nothing, CubicHermiteSpline)
+            full = solve(c, BackgroundSolver(; interpolator); grid = nodes)
+            for (flag, kept, skipped) in
+                ((:lookback, distances, times), (:distance, times, distances))
+                alg = BackgroundSolver(; interpolator, (flag => false,)...)
+                sol = solve(c, alg; grid = nodes)
+                for f in kept
+                    @test f(sol) == f(full)
+                    interpolator === nothing || @test f(sol, 0.7) == f(full, 0.7)
+                end
+                for f in skipped, args in ((), (0.5,), ([0.5],))
+                    @test_throws "BackgroundSolver($flag = true)" f(sol, args...)
+                end
+                @test E(sol) == E(full)
+                @test sol.age_today == full.age_today
+            end
+            neither = BackgroundSolver(; interpolator, distance = false, lookback = false)
+            sol = solve(c, neither; grid = nodes)
+            @test sol.distance_integral === sol.lookback_integral === nothing
+            @test sol.distance_interpolant === sol.lookback_interpolant === nothing
+        end
+        solve_distances(c, z) = solve(c, BackgroundSolver(; lookback = false); grid = z)
+        @test (@inferred solve_distances(c, nodes)).lookback_integral === nothing
     end
 
     @testset "grid validation" begin
@@ -138,10 +167,6 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
                 f(sol, sol.grid) .= -1
                 @test f(sol) == expected
             end
-            tab = distance_and_volume_grid(sol)
-            expected = deepcopy(tab)
-            foreach(v -> v .= -1, tab)
-            @test distance_and_volume_grid(sol) == expected
             @test sol.distance_integral == solve(c; grid = [0.2, 0.5, 1.0]).distance_integral
         end
     end
@@ -193,7 +218,7 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         end
         # The grid-only path differentiates through the parameters too.
         native(p) = sum(luminosity_distance(solve(FlatW0WaCDM(p...); grid)))
-        tabulated(p) = sum(distance_and_volume_grid(FlatW0WaCDM(p...), grid).luminosity_distance)
-        @test ForwardDiff.gradient(native, θ) ≈ ForwardDiff.gradient(tabulated, θ) rtol = 1.0e-12
+        direct_sum(p) = sum(luminosity_distance.(FlatW0WaCDM(p...), grid))
+        @test ForwardDiff.gradient(native, θ) ≈ ForwardDiff.gradient(direct_sum, θ) rtol = 1.0e-10
     end
 end

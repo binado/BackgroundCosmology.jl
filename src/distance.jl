@@ -88,60 +88,8 @@ end
     comoving_volume_element(c, z) -> Number
 
 Comoving volume element **per steradian**, `dV_c/dz/dΩ = (c/H₀) d_c² / E(z)`, in
-Mpc³ sr⁻¹ (same convention as Cosmology.jl). Multiply by `4π` for the all-sky value, which
-is what [`distance_and_volume_grid`](@ref) tabulates.
+Mpc³ sr⁻¹ (same convention as Cosmology.jl). Multiply by `4π` for the all-sky value.
 """
 function comoving_volume_element(c::AbstractCosmology, z::Number; kwargs...)
     return hubble_distance(c) * comoving_transverse_distance(c, z; kwargs...)^2 / E(c, z)
-end
-
-"""
-    distance_and_volume_grid(c::AbstractCosmology, z; integrator = <4-node Gauss–Legendre>)
-    distance_and_volume_grid(sol::CosmologySolution, z = sol.grid)
-        -> (; comoving_distance, luminosity_distance, differential_comoving_volume)
-
-Tabulate three distance quantities on `z` in a single pass, sharing one `1/E(z)`
-evaluation pass and one cumulative quadrature between them. Distances are in Mpc.
-
-`differential_comoving_volume` is the **all-sky** `dV_c/dz = 4π × `
-[`comoving_volume_element`](@ref), in Mpc³ per unit redshift — the `4π` lives here, not in
-the redshift-distribution consumers, matching the Python `astrogwb` stack.
-
-The redshift integral is composite: `integrator` (default a fixed 4-node Gauss–Legendre
-rule) is applied on each grid interval, with `0` prepended internally — matching astrogwb's `distance_and_volume_grid`
-to rounding error for the smooth integrand `1/E(z)`: `d_c = d_h · cumsum(∫ 1/E)`,
-`d_L = (1+z) · d_c`, `dV_c/dz = 4π · d_h · d_c² / E(z)`. This is the efficient batched
-path for models that already evaluate and normalize quantities on a redshift grid; the
-scalar functions use a single 40-node rule in `1 - 1/√(1+z)` instead, which stays accurate at
-high redshift where a coarse grid does not.
-
-Pass a solution from [`solve`](@ref) to reuse its cumulative distance integral. On the
-stored grid (the default) this needs no interpolation. Other redshifts need a solution
-built with an `interpolator` (see [`BackgroundSolver`](@ref)), which interpolates the
-integral there; `1/E(z)` is always evaluated exactly.
-
-Takes the grid **array**, not `(z_min, z_max, n)`, so the caller's grid is the grid used
-— there is no way for tabulation and interpolation to disagree about nodes. The grid must
-be non-negative and strictly increasing, with at least one node (astrogwb's contract).
-The caller is responsible for these preconditions; the grid is not validated. A
-grid that does not start at zero is fine, because the cumulative comoving-distance
-integral always starts from the internally prepended `d_c(0) = 0`. Prefix sums may
-reassociate additions, so results agree to rounding error rather than bit for bit.
-"""
-function distance_and_volume_grid(
-        c::AbstractCosmology, z::AbstractVector{<:Number}; integrator = _GRID_ALG
-    )
-    inv_E = inv.(E.(c, z))
-    integral = _cumulative_integral(_distance_integrand, _interval_starts(z), z, c, integrator)
-    d_h = hubble_distance(c)
-    d_c = d_h .* integral
-    return _distance_and_volume_grid(z, d_h, d_c, inv_E)
-end
-
-function _distance_and_volume_grid(z, d_h, d_c, inv_E)
-    return (;
-        comoving_distance = d_c,
-        luminosity_distance = (1 .+ z) .* d_c,
-        differential_comoving_volume = @. 4π * d_h * d_c^2 * inv_E
-    )
 end

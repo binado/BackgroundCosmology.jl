@@ -179,7 +179,7 @@ end
     end
 end
 
-@testset "distance_and_volume_grid" begin
+@testset "solution grid" begin
     z_grid = collect(LinRange(0.0, 20.0, 1025))
 
     # Grid and scalar paths are both Gauss–Legendre and agree to rounding error.
@@ -187,41 +187,30 @@ end
             FlatLCDM(67.0, 0.315), FlatWCDM(67.0, 0.315, -0.9),
             FlatW0WaCDM(67.0, 0.315, -0.9, 0.2),
         )
-        g = distance_and_volume_grid(c, z_grid)
-        @test g.comoving_distance ≈ comoving_radial_distance.(c, z_grid) rtol = 1.0e-12
-        @test g.luminosity_distance ≈ luminosity_distance.(c, z_grid) rtol = 1.0e-12
-        # The grid's volume is all-sky: 4π × the per-steradian element.
-        @test g.differential_comoving_volume ≈
-            4π .* comoving_volume_element.(c, z_grid) rtol = 1.0e-12
+        sol = solve(c; grid = z_grid)
+        @test comoving_radial_distance(sol) ≈ comoving_radial_distance.(c, z_grid) rtol = 1.0e-12
+        @test luminosity_distance(sol) ≈ luminosity_distance.(c, z_grid) rtol = 1.0e-12
+        @test comoving_volume_element(sol) ≈ comoving_volume_element.(c, z_grid) rtol = 1.0e-12
     end
 
-    # astrogwb's contract: the grid need not start at zero — 0 is prepended
-    # internally. A shifted grid agrees to rounding error, at the shared nodes, with the
-    # zero-prepended grid: the leading zero-width interval contributes exactly 0
-    # and every following interval is the same affine map. Prefix scans may
-    # reassociate additions, so they need not be bit-identical.
+    # The grid need not start at zero: 0 is prepended internally. A shifted grid agrees to
+    # rounding error, at the shared nodes, with the zero-prepended grid: the leading
+    # zero-width interval contributes exactly 0 and every following interval is the same
+    # affine map. Prefix scans may reassociate additions, so they need not be bit-identical.
     c = FlatLCDM(67.0, 0.315)
     z_shift = collect(LinRange(0.5, 20.0, 128))
-    g_shift = distance_and_volume_grid(c, z_shift)
-    g_prepended = distance_and_volume_grid(c, [0.0; z_shift])
-    @test g_shift.comoving_distance ≈ g_prepended.comoving_distance[2:end] rtol = 1.0e-12
-    @test g_shift.luminosity_distance ≈ g_prepended.luminosity_distance[2:end] rtol = 1.0e-12
-    @test g_shift.differential_comoving_volume ≈
-        g_prepended.differential_comoving_volume[2:end] rtol = 1.0e-12
+    shifted = solve(c; grid = z_shift)
+    prepended = solve(c; grid = [0.0; z_shift])
+    for f in (comoving_radial_distance, luminosity_distance, comoving_volume_element)
+        @test f(shifted) ≈ f(prepended)[2:end] rtol = 1.0e-12
+    end
     # A shifted grid at production density is also accurate, except for its first
     # interval [0, 0.5], which is ~25x wider than the rest and dominates the
     # composite-rule error (~1e-9 there). (The 128-point grid above is deliberately
     # coarse — validity is not accuracy, and the grid policy is caller-owned.)
     z_fine = collect(LinRange(0.5, 20.0, 1024))
-    g_fine = distance_and_volume_grid(c, z_fine)
-    @test g_fine.comoving_distance ≈ comoving_radial_distance.(c, z_fine) rtol = 1.0e-8
-
-    # A single node is valid: one 4-node rule over [0, z]. Structurally sound, but
-    # one wide interval is not an accurate composite rule — caller-owned policy.
-    g_single = distance_and_volume_grid(c, [2.0])
-    @test length(g_single.comoving_distance) == 1
-    @test all(isfinite, g_single.comoving_distance)
-    @test g_single.comoving_distance[1] > 0
+    @test comoving_radial_distance(solve(c; grid = z_fine)) ≈
+        comoving_radial_distance.(c, z_fine) rtol = 1.0e-8
 
     builders = (
         (v -> FlatLCDM(67.0, v), 0.315),
@@ -232,7 +221,7 @@ end
 
     # ForwardDiff propagates through the full grid calculation.
     for (build, x0) in builders
-        f_grid = v -> sum(distance_and_volume_grid(build(v), z_grid).luminosity_distance)
+        f_grid = v -> sum(luminosity_distance(solve(build(v); grid = z_grid)))
         d = ForwardDiff.derivative(f_grid, x0)
         @test isfinite(d)
         @test d != 0.0
@@ -249,9 +238,6 @@ end
         h = sqrt(eps(x0))
         @test d ≈ (f_scalar(x0 + h) - f_scalar(x0 - h)) / (2h) rtol = 1.0e-5
     end
-
-    g_zero = distance_and_volume_grid(c, [0.0])
-    @test all(iszero, only.(values(g_zero)))
 end
 
 @testset "redshift derivatives at zero" begin
