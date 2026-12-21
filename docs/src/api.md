@@ -53,9 +53,8 @@ METERS_PER_MPC
 
 ## Quadrature
 
-```@docs
-integrate
-```
-
-Fixed rules such as `GaussLegendreRule` are provided by
-[AbstractQuadratureRules.jl](https://github.com/binado/AbstractQuadratureRules.jl).
+Every integral is a one-dimensional
+[Integrals.jl](https://github.com/SciML/Integrals.jl) problem, so the `integrator` keyword of the
+direct functions and the `integrator`/`age_integrator` of [`BackgroundSolver`](@ref) accept any
+`SciMLBase.AbstractIntegralAlgorithm`, or an `(algorithm, kwargs::NamedTuple)` tuple. Custom
+schemes are implemented as Integrals.jl algorithms.

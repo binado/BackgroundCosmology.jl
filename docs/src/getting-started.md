@@ -72,10 +72,10 @@ exact derivatives of both integrals at the nodes.
 
 ```@example basics
 using DataInterpolations: CubicHermiteSpline, LinearInterpolation
-using AbstractQuadratureRules: GaussLegendreRule
+using Integrals
 
 hermite = solve(c, BackgroundSolver(; interpolator = CubicHermiteSpline); grid)
-alg = BackgroundSolver(; integrator = GaussLegendreRule(8), interpolator = LinearInterpolation)
+alg = BackgroundSolver(; integrator = Integrals.GaussLegendre(; n = 8), interpolator = LinearInterpolation)
 linear = solve(c, alg; grid)
 zq = 1.235
 (; direct = luminosity_distance(c, zq),
@@ -105,8 +105,9 @@ caller must pass a nonempty, finite, nonnegative, strictly increasing grid. Inte
 Reactant-compatible.
 
 The integrator controls quadrature on each interval, and you can reuse the same algorithm
-across models. After loading Integrals.jl, you can also supply
-`integrator = (QuadGKJL(), (; reltol = 1e-12))`.
+across models. Any Integrals.jl algorithm works, for example
+`integrator = (QuadGKJL(), (; reltol = 1e-12))`. The age today is computed with
+`age_integrator`, which must be an open rule (the default is a 64-node Gauss–Legendre rule).
 
 ## Distance and volume grids
 
@@ -124,19 +125,15 @@ caller has validated it. [`distance_and_volume_grid`](@ref) returns all-sky
 differential volume in Mpc³ per unit redshift. [`comoving_volume_element`](@ref)
 returns the volume per steradian.
 
-## Choosing a quadrature method
+## Choosing a quadrature algorithm
 
-Direct evaluations on a cosmology accept a `method` keyword. The default fixed-order
+Direct evaluations on a cosmology accept an `integrator` keyword. The default fixed-order
 Gauss–Legendre rules support ForwardDiff dual numbers.
 
 ```@example basics
-using AbstractQuadratureRules: GaussLegendreRule
-
-luminosity_distance(c, 2.0; method = GaussLegendreRule(80))
+luminosity_distance(c, 2.0; integrator = Integrals.GaussLegendre(; n = 80))
 ```
 
-Install and load Integrals.jl to use its one-dimensional algorithms. For example,
-`method = (QuadGKJL(), (; reltol = 1e-12))` sets an explicit tolerance after
-`using Integrals`. Rules come from [AbstractQuadratureRules.jl](https://github.com/binado/AbstractQuadratureRules.jl):
-to implement a custom fixed rule, subtype `AbstractQuadratureRule` and implement `nodes_weights`;
-for anything else, extend [`integrate`](@ref).
+Any [Integrals.jl](https://github.com/SciML/Integrals.jl) one-dimensional algorithm works. For
+example, `integrator = (QuadGKJL(), (; reltol = 1e-12))` sets an explicit tolerance. To plug in
+your own scheme, implement an `AbstractIntegralAlgorithm`.

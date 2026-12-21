@@ -9,9 +9,9 @@ Flat FLRW background cosmology for gravitational-wave population work, with a
 megaparsec (`LAL_PC_SI * 1e6`), the same value as astrogwb's `MPC_IN_METERS`. Comoving
 distances are `c / H₀` in Mpc, so that conversion cancels.
 
-By default all integrals use fixed-order Gauss–Legendre rules ([AbstractQuadratureRules.jl](https://github.com/binado/AbstractQuadratureRules.jl), nodes from FastGaussQuadrature), never
-adaptive quadrature, so [ForwardDiff](https://github.com/JuliaDiff/ForwardDiff.jl) duals
-propagate through the calculation. See [Choosing the quadrature method](#choosing-the-quadrature-method)
+By default all integrals use fixed-order Gauss–Legendre rules ([Integrals.jl](https://github.com/SciML/Integrals.jl)'s
+`GaussLegendre`, nodes from FastGaussQuadrature), never adaptive quadrature, so [ForwardDiff](https://github.com/JuliaDiff/ForwardDiff.jl) duals
+propagate through the calculation. See [Choosing the quadrature algorithm](#choosing-the-quadrature-algorithm)
 for alternatives.
 
 ## Installation
@@ -55,8 +55,8 @@ luminosity_distance(sol, 1.235)      # scalar query, interpolated
 lookback_time(sol, [0.25, 1.235])    # vector query
 age(sol, 0.0)                        # today
 
-using AbstractQuadratureRules: GaussLegendreRule
-alg = BackgroundSolver(; integrator = GaussLegendreRule(8), interpolator = LinearInterpolation)
+using Integrals
+alg = BackgroundSolver(; integrator = Integrals.GaussLegendre(; n = 8), interpolator = LinearInterpolation)
 sol = solve(c, alg; grid = z)
 ```
 
@@ -65,7 +65,10 @@ interval and stores both cumulative integrals on the grid. Supply a nonempty, fi
 nonnegative, strictly increasing grid (otherwise an `ArgumentError` is thrown); the
 solution keeps a reference to it, so leave it unmodified. Observables called without a redshift or with `sol.grid` return the stored values
 in fresh arrays. `E`, `w` and `hubble_parameter` are exact at any redshift, and the age
-today is computed once with `age(c)` (not with the solver's `integrator`).
+today is computed once with `age(c; integrator = alg.age_integrator)` (a 64-node Gauss–Legendre
+rule by default; not the solver's `integrator`). The age integrand has a removable `0·∞`
+at its lower endpoint, so `age_integrator` must be an open rule such as Gauss–Legendre or
+Gauss–Kronrod.
 
 Other redshifts need an `interpolator`; with the default `interpolator = nothing` they
 throw an `ArgumentError`. The package has no hard dependency on an interpolation library:
@@ -133,38 +136,37 @@ GitHub suppresses workflow triggers for tags created using another workflow's
 built-in token. If TagBot creates a tag that way, run the Documentation workflow
 manually on that tag to publish its docs.
 
-## Choosing the quadrature method
+## Choosing the quadrature algorithm
 
 Direct calculations on a cosmology (`comoving_radial_distance` and everything built on it,
-`distance_and_volume_grid`, `age`, `lookback_time`) take a `method` keyword that is
-handed to `integrate(f, lo, hi, method)`. The change of variables and the grid structure
-stay inside the package. Use the same rule as `BackgroundSolver(integrator = rule)`
-for both cumulative integrals. The age today uses the default scalar age rule.
+`distance_and_volume_grid`, `age`, `lookback_time`) take an `integrator` keyword that is
+an [Integrals.jl](https://github.com/SciML/Integrals.jl) algorithm (any
+`SciMLBase.AbstractIntegralAlgorithm`), solved as a one-dimensional `IntegralProblem`. The
+change of variables and the grid structure stay inside the package. Use the same algorithm
+as `BackgroundSolver(integrator = alg)` for both cumulative integrals, and
+`BackgroundSolver(age_integrator = alg)` for the age today.
 
 ```julia
 using BackgroundCosmology
-using AbstractQuadratureRules: GaussLegendreRule
+using Integrals
 
-luminosity_distance(c, 2.0; method = GaussLegendreRule(80))  # higher-order fixed rule
+luminosity_distance(c, 2.0; integrator = Integrals.GaussLegendre(; n = 80))  # higher-order fixed rule
+luminosity_distance(c, 2.0; integrator = QuadGKJL())              # any SciML 1-D algorithm
+luminosity_distance(c, 2.0; integrator = (QuadGKJL(), (; reltol = 1e-12)))  # with tolerances
+age(c; integrator = Integrals.GaussLegendre(; n = 100))
 
-using Integrals                                           # activates the extension
-luminosity_distance(c, 2.0; method = QuadGKJL())              # any SciML 1-D algorithm
-luminosity_distance(c, 2.0; method = (QuadGKJL(), (; reltol = 1e-12)))  # with tolerances
-age(c; method = Integrals.GaussLegendre(; n = 100))
-
-# your own fixed rule: subtype AbstractQuadratureRule and implement `nodes_weights`
-struct MyRule <: AbstractQuadratureRules.AbstractQuadratureRule end
-AbstractQuadratureRules.nodes_weights(::MyRule) = (nodes, weights)  # on [-1, 1]
-
-# anything else: add a method for your type
-struct MyMethod end
-BackgroundCosmology.integrate(f, lo, hi, ::MyMethod) = ...
+# the solver takes the same algorithms
+BackgroundSolver(; integrator = Integrals.GaussLegendre(; n = 8),
+                   age_integrator = (QuadGKJL(), (; reltol = 1e-12)))
 ```
+
+To plug in your own scheme, implement an `AbstractIntegralAlgorithm` for Integrals.jl.
 
 The defaults are fixed rules (40 nodes for `d_c`, 64 for `age`, 4 per interval on a grid)
 that are accurate to ~1e-12. Adaptive algorithms from Integrals.jl use their own, looser
-default tolerances, so pass `reltol` if you need parity. Integrals.jl is an optional
-dependency; `Integrals.GaussLegendre` runs on the same kernel with no overhead.
+default tolerances, so pass `reltol` if you need parity. Every integral is a
+`solve(IntegralProblem(...), alg)`, so the fixed rules pay a small constant overhead per
+call (about 160 bytes) compared with a hand-rolled loop.
 
 ## Reactant compilation
 
@@ -211,5 +213,5 @@ end
 Verified with Julia 1.12.5 and Reactant 0.2.318 on CPU with Float64 calculations.
 The opt-in test suite covers all three models,
 `E`, `hubble_parameter`, the distance and volume functions, `age`, `lookback_time` and
-`distance_and_volume_grid`. Adaptive/custom integration methods and `hubble_constant_si`
+`distance_and_volume_grid`. Adaptive/custom integration algorithms (any non-default Integrals.jl algorithm) and `hubble_constant_si`
 (which explicitly converts to a host `Float64`) are outside this tracing guarantee.

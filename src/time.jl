@@ -2,10 +2,10 @@
 # s = √a. The integrand behaves like s²/√Ωₘ as s → 0 (matter domination), so unlike the
 # 1/(a E) form in `a` it is smooth at the lower end and a fixed Gauss–Legendre rule
 # converges geometrically.
-function _age_integral(c::AbstractCosmology, z::Number, method)
+function _age_integral(c::AbstractCosmology, z::Number, integrator)
     s_max = sqrt(inv(1 + z))
     g = s -> 2 * inv(s * E(c, inv(s^2) - 1))
-    return integrate(g, zero(s_max), s_max, method)
+    return _integrate(g, zero(s_max), s_max, integrator)
 end
 
 """
@@ -13,11 +13,12 @@ end
 
 Age of the universe at redshift `z` in Gyr, `(1/H₀) ∫₀ᵃ da′ / (a′ E(a′))` with
 `a = 1/(1+z)`. Integrated in `√a`, which removes the matter-era endpoint singularity
-(radiation is not modeled), by `method` (see [`integrate`](@ref)); the default is a fixed
+(radiation is not modeled), by `integrator` (any Integrals.jl algorithm or `(algorithm, kwargs)` tuple, which must be an open
+rule since the integrand is a removable `0·∞` at the lower endpoint); the default is a fixed
 64-node Gauss–Legendre rule.
 """
-function age(c::AbstractCosmology, z::Number = 0; method = _AGE_RULE)
-    return _hubble_time_gyr(H₀(c)) * _age_integral(c, z, method)
+function age(c::AbstractCosmology, z::Number = 0; integrator = _AGE_ALG)
+    return _hubble_time_gyr(H₀(c)) * _age_integral(c, z, integrator)
 end
 
 """
