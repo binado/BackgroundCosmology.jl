@@ -44,7 +44,7 @@ cosmology((H₀ = 67.0, Ωₘ = 0.315, Ξ₀ = 1.2))
 
 ## Units and constants
 
-All functions take and return plain numbers with no unit wrappers:
+By default, all functions take and return plain numbers with no unit wrappers:
 
 - `H₀` and [`hubble_parameter`](@ref) are in km/s/Mpc.
 - Distances are in Mpc; [`comoving_volume`](@ref) is in Mpc³.
@@ -57,6 +57,34 @@ All functions take and return plain numbers with no unit wrappers:
 [`METERS_PER_MPC`](@ref) (`LAL_PC_SI * 1e6`, matching astrogwb's `MPC_IN_METERS`).
 Comoving distances are computed from `c / H₀` directly in Mpc, so that conversion factor
 cancels.
+
+### Opt-in units
+
+The type of `H₀` selects the units. Load
+[DynamicQuantities.jl](https://github.com/SymbolicML/DynamicQuantities.jl) and give `H₀` as
+a quantity to get quantities back:
+
+```@example units
+using BackgroundCosmology, DynamicQuantities
+
+c = cosmology(; H₀ = 67.66us"km/s/Constants.Mpc")
+
+(;
+    luminosity_distance = luminosity_distance(c, 1.0),
+    in_gpc = luminosity_distance(c, 1.0) |> us"Constants.Gpc",
+    age = age(c),
+)
+```
+
+- `H₀` can be in any unit of inverse time, written with `u"..."` or `us"..."`; anything else
+  throws a `DimensionError`.
+- Results are always symbolic quantities: km/s/Mpc, Mpc, Mpc³ and Gyr. Convert them
+  afterwards with `|>` or `uconvert`, or strip them with `ustrip`.
+- [`E`](@ref), [`w`](@ref) and [`distmod`](@ref) stay plain numbers, as do redshifts.
+- [`comoving_volume_element`](@ref) comes back in Mpc³ without `sr`, which is dimensionless
+  in DynamicQuantities, so units cannot catch a missing `4π`.
+- [`hubble_constant_si`](@ref) takes a plain number only, and quantities are not supported
+  under Reactant.
 
 ## Solving on a grid
 

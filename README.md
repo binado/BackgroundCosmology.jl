@@ -5,7 +5,7 @@
 
 FLRW background cosmology for gravitational-wave population work, with a
 [Cosmology.jl](https://github.com/JuliaAstro/Cosmology.jl)-style API and plain numbers
-(`H₀` in km/s/Mpc, distances in Mpc, times in Gyr).
+by default (`H₀` in km/s/Mpc, distances in Mpc, times in Gyr).
 
 ## Installation
 
@@ -64,6 +64,7 @@ and Reactant compilation.
 
 - Flat and curved ΛCDM, wCDM, and w₀wₐCDM models without radiation
 - Unitless API (`H₀` in km/s/Mpc, distances in Mpc, times in Gyr) using LAL constants
+- Opt-in units: a [DynamicQuantities.jl](https://github.com/SymbolicML/DynamicQuantities.jl) `H₀` gives quantity results
 - Fixed-order Gauss–Legendre quadrature by default for ForwardDiff compatibility
 - CommonSolve grid tabulation with optional DataInterpolations.jl interpolation
 - Configurable Integrals.jl quadrature algorithms

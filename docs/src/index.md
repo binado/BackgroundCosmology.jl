@@ -3,8 +3,8 @@
 BackgroundCosmology.jl computes distances, volumes, and cosmic times for FLRW
 cosmologies. It supports ΛCDM, wCDM, and w₀wₐCDM, flat or curved, with no radiation.
 
-Inputs and outputs are plain numbers. The Hubble constant is in km/s/Mpc, distances
-are in Mpc, and times are in Gyr.
+Inputs and outputs are plain numbers by default. The Hubble constant is in km/s/Mpc,
+distances are in Mpc, and times are in Gyr. [Units are opt-in](getting-started.md#Opt-in-units).
 
 For a single redshift, call an observable directly. To reuse the integrated
 background across many queries, solve on a grid first.

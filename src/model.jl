@@ -28,8 +28,13 @@ end
     AbstractCosmology{K <: AbstractCurvature}
 
 Abstract supertype for FLRW cosmologies without radiation. `K` is the geometry, so methods
-can dispatch on `AbstractCosmology{Flat}` or `AbstractCosmology{<:Curved}`. All quantities
-are plain numbers: `H₀` in km/s/Mpc, distances in Mpc, times in Gyr.
+can dispatch on `AbstractCosmology{Flat}` or `AbstractCosmology{<:Curved}`.
+
+The type of `H₀` selects the units. A plain number is in km/s/Mpc and gives plain results:
+distances in Mpc, volumes in Mpc³, times in Gyr. With DynamicQuantities.jl loaded, `H₀` may
+be a quantity with dimensions of inverse time (otherwise a `DimensionError`). It is stored
+in symbolic km/s/Mpc, and dimensional results are quantities in those same units, without
+`sr` for [`comoving_volume_element`](@ref). `E`, `w` and [`distmod`](@ref) stay plain.
 """
 abstract type AbstractCosmology{K <: AbstractCurvature} end
 
@@ -115,7 +120,7 @@ W0WaCDM(H₀, Ωₘ, Ωₖ::Number, w0, wa) = W0WaCDM(H₀, Ωₘ, Curved(Ωₖ)
 
 """    H₀(c) -> Number
 
-Present-day Hubble parameter in km/s/Mpc."""
+Present-day Hubble parameter in km/s/Mpc (a plain number or a quantity)."""
 H₀(c::AbstractCosmology) = c.H₀
 
 """    Ωₘ(c) -> Number
