@@ -308,3 +308,22 @@ end
     @test hubble_time(sol) == hubble_time(c)
     @test redshift_at_lookback_time(sol, 5.0) == redshift_at_lookback_time(c, 5.0)
 end
+
+@testset "inverse lookback time reuses the age of a solution" begin
+    for c in (FlatLCDM(70.0, 0.3), FlatW0WaCDM(70.0, 0.3, -0.9, 0.2))
+        sol = solve(c; grid = [0.0])
+        for t in (0.0, 1.0, 10.0, Inf)
+            @test redshift_at_lookback_time(sol, t) === redshift_at_lookback_time(c, t)
+        end
+        @test redshift_at_lookback_time(sol, sol.age_today) == Inf
+        @test_throws DomainError redshift_at_lookback_time(sol, -0.1)
+        @test_throws DomainError redshift_at_lookback_time(sol, NaN)
+    end
+
+    for build in (h -> FlatLCDM(h, 0.3), h -> FlatW0WaCDM(h, 0.3, -0.9, 0.2))
+        cached(h) = redshift_at_lookback_time(solve(build(h); grid = [0.0]), 5.0)
+        direct(h) = redshift_at_lookback_time(build(h), 5.0)
+        @test ForwardDiff.derivative(cached, 70.0) ≈
+            ForwardDiff.derivative(direct, 70.0) rtol = 1.0e-10
+    end
+end

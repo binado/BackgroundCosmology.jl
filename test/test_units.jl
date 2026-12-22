@@ -154,6 +154,10 @@ end
                     z atol = 1.0e-12
             end
             @test redshift_at_lookback_time(c, age(c)) == Inf
+            sol = solve(c; grid = [0.0])
+            @test redshift_at_lookback_time(sol, 5.0 * GYR) ==
+                redshift_at_lookback_time(c, 5.0 * GYR)
+            @test redshift_at_lookback_time(sol, sol.age_today) == Inf
             @test_throws DimensionError redshift_at_lookback_time(c, 1.0MPC)
         end
     end

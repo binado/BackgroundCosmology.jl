@@ -57,10 +57,19 @@ inverse; other models use safeguarded Newton iterations in
 `(1+z)^(-3/2)`. The scalar interior solution supports ForwardDiff.
 """
 function redshift_at_lookback_time(c::AbstractCosmology, t::Number)
+    t = _checked_lookback_time(t)
+    c = ustrip(c)
+    return _invert_age(c, t, age(c, 0))
+end
+
+function _checked_lookback_time(t)
     t = _time_gyr(t)
     t >= zero(t) || throw(DomainError(t, "lookback time must be nonnegative"))
-    c = ustrip(c)
-    age0 = age(c, 0)
+    return t
+end
+
+# `age0` is the age today in Gyr.
+function _invert_age(c, t, age0)
     isfinite(age0) && age0 > 0 ||
         throw(DomainError(
             age0,
