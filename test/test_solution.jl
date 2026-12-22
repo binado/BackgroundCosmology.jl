@@ -33,6 +33,22 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         end
     end
 
+    @testset "interpolated curved models" begin
+        queries = [3.137, 0.234, 1.75]
+        volumes = (comoving_volume, comoving_volume_element)
+        distances = (comoving_transverse_distance, angular_diameter_distance, luminosity_distance)
+        for c in CURVED_MODELS
+            sol = @inferred solve(c, HERMITE; grid)
+            @test Ωₖ(sol) == Ωₖ(c)
+            for f in (distances..., distmod, volumes...)
+                @test f(sol, queries) ≈ f.(c, queries) rtol = 1.0e-8
+                @test f(sol, 1.75) ≈ f(c, 1.75) rtol = 1.0e-8
+            end
+            @test ForwardDiff.derivative(z -> comoving_volume(sol, z), 1.234) ≈
+                ForwardDiff.derivative(z -> comoving_volume(c, z), 1.234) rtol = 1.0e-6
+        end
+    end
+
     @testset "algorithm and domain" begin
         c = last(COSMOLOGIES)
         nodes = [0.1, 0.3, 1.0, 2.5]

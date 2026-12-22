@@ -2,10 +2,10 @@
 
 [![CI](https://github.com/binado/BackgroundCosmology.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/binado/BackgroundCosmology.jl/actions/workflows/CI.yml)
 
-Flat FLRW background cosmology for gravitational-wave population work, with a
+FLRW background cosmology for gravitational-wave population work, with a
 [Cosmology.jl](https://github.com/JuliaAstro/Cosmology.jl)-style API and **no units**:
-`H₀` is in km/s/Mpc, distances in Mpc, times in Gyr. Supports flat ΛCDM, wCDM and w0waCDM
-(no radiation, no curvature). `hubble_constant_si` and cosmic times convert with the LAL
+`H₀` is in km/s/Mpc, distances in Mpc, times in Gyr. Supports ΛCDM, wCDM and w0waCDM, flat or
+with curvature `Ωₖ` of either sign (no radiation). `hubble_constant_si` and cosmic times convert with the LAL
 megaparsec (`LAL_PC_SI * 1e6`), the same value as astrogwb's `MPC_IN_METERS`. Comoving
 distances are `c / H₀` in Mpc, so that conversion cancels.
 
@@ -36,6 +36,28 @@ comoving_radial_distance(c, 1.0)     # Mpc
 comoving_volume_element(c, 1.0)  # Mpc³ per steradian per unit redshift
 age(c), lookback_time(c, 1.0)    # Gyr
 ```
+
+## Curvature
+
+Pass `Ωₖ` (positive: open, negative: closed) to get a curved model:
+
+```julia
+c = cosmology(; H₀ = 67.0, Ωₘ = 0.315, Ωₖ = -0.01)           # LCDM
+c = cosmology(; H₀ = 67.0, Ωₘ = 0.315, Ωₖ = 0.01, w0 = -0.9)  # WCDM
+comoving_radial_distance(c, 1.0)      # d_c, along the line of sight
+comoving_transverse_distance(c, 1.0)  # d_M, which d_A, d_L and the volumes build on
+Ωₖ(c)
+```
+
+The geometry is the type parameter of [`AbstractCosmology`](https://binado.github.io/BackgroundCosmology.jl/dev/api):
+`LCDM{Flat}` (alias `FlatLCDM`) or `LCDM{Curved{T}}`, and likewise for `WCDM` and
+`W0WaCDM`, so methods can dispatch on `AbstractCosmology{BackgroundCosmology.Flat}`. The
+sign of `Ωₖ` is a value, so a sampler can cross zero without changing type.
+
+Two things are not validated. Strongly closed, low-matter models (e.g. `Ωₘ = 0.05`,
+`Ωₖ = -0.3`) have `E² < 0` at some redshift (a bounce, no Big Bang) and throw a
+`DomainError` there (`NaN` under Reactant). In closed models `d_M` decreases beyond the
+equator and is negative past the antipode, where `distmod` throws.
 
 ## Repeated queries
 
@@ -101,10 +123,13 @@ are always available.
 [GWDistributions.jl](https://github.com/binado/GWDistributions.jl) expect the **all-sky**
 `dV_c/dz` (Mpc³ per unit redshift), which is `4π .* comoving_volume_element(sol)`.
 
-For sampler hyperparameters, build from a `NamedTuple` (extra keys are ignored):
+For sampler hyperparameters, build from a `NamedTuple` (extra keys are ignored; an `Ωₖ`
+key selects the curved model):
 
 ```julia
 cosmology((H₀ = 67.0, Ωₘ = 0.315, Ξ₀ = 1.2))   # FlatLCDM(67.0, 0.315)
+cosmology((H₀ = 67.0, Ωₘ = 0.315, Ωₖ = 0.0))   # LCDM(67.0, 0.315, 0.0), curved type
+FlatLCDM((H₀ = 67.0, Ωₘ = 0.315, Ωₖ = 0.1))    # FlatLCDM(67.0, 0.315): `Ωₖ` ignored
 ```
 
 ## Development
@@ -209,7 +234,7 @@ validated. Interpolated queries (any
 redshift off the stored grid, or an `interpolator`) are not Reactant-compatible.
 
 Verified with Julia 1.12.5 and Reactant 0.2.318 on CPU with Float64 calculations.
-The opt-in test suite covers all three models,
+The opt-in test suite covers all three dark-energy models, flat and curved,
 `E`, `hubble_parameter`, the distance and volume functions, `age`, `lookback_time` and
 grid-only solutions. Adaptive/custom integration algorithms (any non-default Integrals.jl algorithm) and `hubble_constant_si`
 (which explicitly converts to a host `Float64`) are outside this tracing guarantee.

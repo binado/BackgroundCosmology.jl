@@ -4,10 +4,15 @@ using Test
 
 Reactant.set_default_backend("cpu")
 
+# Curvature of both signs, large enough that high redshifts leave the series of the
+# curvature functions for their closed forms while low ones stay in it.
 const MODELS = (
-    (H₀ = 67.0, Ωₘ = 0.315),
-    (H₀ = 67.0, Ωₘ = 0.315, w0 = -0.9),
-    (H₀ = 67.0, Ωₘ = 0.315, w0 = -0.9, wa = 0.2),
+    (FlatLCDM, (H₀ = 67.0, Ωₘ = 0.315)),
+    (FlatWCDM, (H₀ = 67.0, Ωₘ = 0.315, w0 = -0.9)),
+    (FlatW0WaCDM, (H₀ = 67.0, Ωₘ = 0.315, w0 = -0.9, wa = 0.2)),
+    (LCDM, (H₀ = 67.0, Ωₘ = 0.315, Ωₖ = 0.3)),
+    (WCDM, (H₀ = 67.0, Ωₘ = 0.315, Ωₖ = -0.3, w0 = -0.9)),
+    (W0WaCDM, (H₀ = 67.0, Ωₘ = 0.315, Ωₖ = -0.1, w0 = -0.9, wa = 0.2)),
 )
 const QUANTITIES = (
     E, hubble_parameter, comoving_radial_distance, comoving_transverse_distance,
@@ -23,6 +28,7 @@ function grid_quantities(c, z)
         comoving_distance = comoving_radial_distance(sol),
         luminosity_distance = luminosity_distance(sol),
         volume_element = comoving_volume_element(sol, z),
+        volume = comoving_volume(sol),
         age = age(sol),
     )
 end
@@ -56,9 +62,8 @@ end
 
 @testset "Reactant (Julia $VERSION, Reactant $(pkgversion(Reactant)))" begin
     @testset "constructors and scalar quantities" begin
-        for h in MODELS
+        for (C, h) in MODELS
             c = cosmology(h)
-            C = Base.typename(typeof(c)).wrapper
             h_ra = Reactant.to_rarray(h; track_numbers = true)
             c_ra = Reactant.to_rarray(c; track_numbers = true)
             @test cosmology(; h_ra...) isa C
@@ -88,7 +93,7 @@ end
     end
 
     @testset "grid quantities" begin
-        for h in MODELS
+        for (_, h) in MODELS
             c = cosmology(h)
             c_ra = Reactant.to_rarray(c; track_numbers = true)
             for z in ([0.0], [2.0], collect(range(0.0, 20.0; length = 1025)), [0.1, 0.2, 0.5])
@@ -110,7 +115,7 @@ end
     end
 
     @testset "skipped integral" begin
-        c = cosmology(last(MODELS))
+        c = cosmology(last(last(MODELS)))
         z = collect(range(0.0, 2.0; length = 101))
         c_ra = Reactant.to_rarray(c; track_numbers = true)
         z_ra = Reactant.to_rarray(z)
@@ -127,7 +132,7 @@ end
     end
 
     @testset "grid tracing scales with array operations" begin
-        c = Reactant.to_rarray(cosmology(); track_numbers = true)
+        c = Reactant.to_rarray(cosmology(; Ωₖ = 0.1); track_numbers = true)
         small = Reactant.to_rarray(collect(range(0.0, 2.0; length = 9)))
         large = Reactant.to_rarray(collect(range(0.0, 2.0; length = 1025)))
         small_ir = string(@code_hlo optimize = false grid_quantities(c, small))

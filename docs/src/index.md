@@ -1,7 +1,7 @@
 # BackgroundCosmology.jl
 
-BackgroundCosmology.jl computes distances, volumes, and cosmic times for flat FLRW
-cosmologies. It supports flat ΛCDM, wCDM, and w₀wₐCDM, with no radiation or curvature.
+BackgroundCosmology.jl computes distances, volumes, and cosmic times for FLRW
+cosmologies. It supports ΛCDM, wCDM, and w₀wₐCDM, flat or curved, with no radiation.
 
 Inputs and outputs are plain numbers. The Hubble constant is in km/s/Mpc, distances
 are in Mpc, and times are in Gyr.

@@ -8,12 +8,19 @@ CurrentModule = BackgroundCosmology
 
 ```@docs
 AbstractCosmology
+BackgroundCosmology.AbstractCurvature
+BackgroundCosmology.Flat
+BackgroundCosmology.Curved
+LCDM
+WCDM
+W0WaCDM
 FlatLCDM
 FlatWCDM
 FlatW0WaCDM
 cosmology
 H₀
 Ωₘ
+Ωₖ
 E
 hubble_parameter
 w

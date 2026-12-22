@@ -1,5 +1,6 @@
 using ForwardDiff
 using BackgroundCosmology
+using QuadGK
 using Test
 
 # Closed form for flat ΛCDM: t(a) = 2 / (3 H₀ √ΩΛ) · asinh(√(ΩΛ/Ωₘ) a^{3/2}).
@@ -22,11 +23,24 @@ end
     @test age(cosmology()) == age(cosmology(), 0.0)
 end
 
+@testset "Milne age" begin
+    c = LCDM(70.0, 0.0, 1.0)
+    hubble_time_gyr = BackgroundCosmology._hubble_time_gyr(70.0)
+    for z in (0.0, 0.5, 5.0, 1000.0)
+        @test age(c, z) ≈ hubble_time_gyr / (1 + z) rtol = 1.0e-13
+    end
+end
+
+@testset "curved ages against adaptive QuadGK" begin
+    for c in CURVED_MODELS, z in (0.0, 1.0, 20.0)
+        reference, _ = quadgk(a -> inv(a * E(c, inv(a) - 1)), 0.0, inv(1 + z); rtol = 1.0e-13)
+        hubble_time_gyr = BackgroundCosmology._hubble_time_gyr(H₀(c))
+        @test age(c, z) ≈ hubble_time_gyr * reference rtol = 1.0e-10
+    end
+end
+
 @testset "lookback_time" begin
-    for c in (
-            FlatLCDM(67.0, 0.315), FlatWCDM(67.0, 0.315, -0.9),
-            FlatW0WaCDM(67.0, 0.315, -0.9, 0.2),
-        )
+    for c in ALL_MODELS
         @test lookback_time(c, 0.0) == 0.0
         @test lookback_time(c, 0) == 0.0
         zs = (0.1, 0.5, 1.0, 3.0)
@@ -45,6 +59,7 @@ end
             (v -> FlatLCDM(v, 0.315), 67.0),
             (v -> FlatWCDM(67.0, 0.315, v), -0.9),
             (v -> FlatW0WaCDM(67.0, 0.315, -0.9, v), 0.2),
+            (v -> LCDM(67.0, 0.315, v), -0.1),
         )
         f = v -> lookback_time(build(v), 1.5)
         d = ForwardDiff.derivative(f, x0)

@@ -1,16 +1,23 @@
 # Repository Guidelines
 
-BackgroundCosmology.jl: flat FLRW background cosmology (ΛCDM, wCDM, w0waCDM) with a
+BackgroundCosmology.jl: FLRW background cosmology (ΛCDM, wCDM, w0waCDM; flat or curved) with a
 [Cosmology.jl](https://github.com/JuliaAstro/Cosmology.jl)-style API and **no units**:
 `H₀` in km/s/Mpc, distances in Mpc, times in Gyr.
 
-- Layout: `src/model.jl` (types, `cosmology` builders, `E`/`H`/`w`), `src/quadrature.jl`
+- Layout: `src/model.jl` (curvature and model types, `cosmology` builders, `E`/`H`/`w`), `src/quadrature.jl`
   (`_integrate` over Integrals.jl algorithms), `src/distance.jl`, `src/time.jl`
   (`age`, `lookback_time`), `src/conversion.jl`, `src/solution.jl` (`solve`/`BackgroundSolver`/
   `CosmologySolution`: the two cumulative integrals tabulated on a grid; `E`, `w`, `1/E` stay
   exact; `BackgroundSolver(distance = false)` / `(lookback = false)` skip one, held as type
   parameters so `solve` stays type stable), `ext/BackgroundCosmologyDataInterpolationsExt.jl`, and
   `ext/BackgroundCosmologyReactantExt.jl` (skips `_check_grid` for `Reactant.TracedRArray{<:Any,1}`).
+- Geometry is the type parameter `AbstractCosmology{K <: AbstractCurvature}` (`Flat` or
+  `Curved`, `public` but not exported); `FlatLCDM = LCDM{Flat}` etc. Dispatch on
+  `AbstractCosmology{Flat}` / `AbstractCosmology{<:Curved}` for geometry and on
+  `LCDM`/`WCDM`/`W0WaCDM` for dark energy. Keep `K` first and bounded in the structs. The
+  sign of `Ωₖ` is a value: `_sinhc`/`_volume_factor` (`src/distance.jl`) pick series, sinh
+  or sin with `ifelse` (never `if`, for Reactant), with safe dummy arguments in the unused
+  branch so duals never see `0/0`.
 - Interpolation is our own interface with no hard dependency: `BackgroundSolver(interpolator = m)`
   calls the public `interpolant(m, z, y, dydx)`, which returns a ForwardDiff-compatible callable.
   The default `interpolator = nothing` is grid-only (off-grid queries throw). The
