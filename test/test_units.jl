@@ -1,5 +1,5 @@
 using DataInterpolations: CubicHermiteSpline
-using DynamicQuantities: @u_str, @us_str, DimensionError, dimension, ustrip
+using DynamicQuantities: @u_str, @us_str, DimensionError, RealQuantity, dimension, ustrip
 using ForwardDiff: derivative
 
 const HUBBLE_UNITS = us"km/s/Constants.Mpc"
@@ -9,6 +9,12 @@ const GYR = us"Gyr"
 # The quantity, or vector of quantities, `q` is `plain` in exactly the symbolic `unit`.
 function is_quantity(q, plain, unit)
     return all(x -> dimension(x) == dimension(unit), q) && ustrip.(q) ≈ plain
+end
+
+# A module that loads nothing but this package can write a quantity `H₀`.
+module UsesReexport
+    using BackgroundCosmology
+    const c = FlatLCDM(70.0us"km/s/Constants.Mpc", 0.3)
 end
 
 const UNIT_OBSERVABLES = (
@@ -81,6 +87,21 @@ const UNIT_MODELS = [
             @test_throws DimensionError FlatWCDM(h, 0.3, -0.9)
             @test_throws DimensionError FlatW0WaCDM(h, 0.3, -0.9, 0.2)
         end
+    end
+
+    @testset "hubble_constant_si" begin
+        si = hubble_constant_si(70.0)
+        for h in (70.0HUBBLE_UNITS, 70.0u"km/s/Constants.Mpc", si * us"s^-1")
+            for q in (h, RealQuantity(h))
+                @test is_quantity(hubble_constant_si(q), si, us"s^-1")
+            end
+        end
+        @test_throws DimensionError hubble_constant_si(70.0u"km/s")
+        @test_throws DimensionError hubble_constant_si(RealQuantity(70.0u"km/s"))
+    end
+
+    @testset "re-exported us\"...\"" begin
+        @test is_quantity(H₀(UsesReexport.c), 70.0, HUBBLE_UNITS)
     end
 
     @testset "inference" begin

@@ -58,14 +58,14 @@ By default, all functions take and return plain numbers with no unit wrappers:
 Comoving distances are computed from `c / H₀` directly in Mpc, so that conversion factor
 cancels.
 
-### Opt-in units
+### Units
 
-The type of `H₀` selects the units. Load
-[DynamicQuantities.jl](https://github.com/SymbolicML/DynamicQuantities.jl) and give `H₀` as
-a quantity to get quantities back:
+The type of `H₀` selects the units: a plain number gives plain results, and a
+[DynamicQuantities.jl](https://github.com/SymbolicML/DynamicQuantities.jl) quantity gives
+quantities back. The `us"..."` string macro is re-exported, so there is nothing else to load:
 
 ```@example units
-using BackgroundCosmology, DynamicQuantities
+using BackgroundCosmology
 
 c = cosmology(; H₀ = 67.66us"km/s/Constants.Mpc")
 
@@ -79,12 +79,12 @@ c = cosmology(; H₀ = 67.66us"km/s/Constants.Mpc")
 - `H₀` can be in any unit of inverse time, written with `u"..."` or `us"..."`; anything else
   throws a `DimensionError`.
 - Results are always symbolic quantities: km/s/Mpc, Mpc, Mpc³ and Gyr. Convert them
-  afterwards with `|>` or `uconvert`, or strip them with `ustrip`.
+  afterwards with `|>`. For `uconvert`, `ustrip` or `u"..."`, load DynamicQuantities.jl too.
 - [`E`](@ref), [`w`](@ref) and [`distmod`](@ref) stay plain numbers, as do redshifts.
 - [`comoving_volume_element`](@ref) comes back in Mpc³ without `sr`, which is dimensionless
   in DynamicQuantities, so units cannot catch a missing `4π`.
-- [`hubble_constant_si`](@ref) takes a plain number only, and quantities are not supported
-  under Reactant.
+- [`hubble_constant_si`](@ref) gives a quantity in s⁻¹ when `H₀` is one.
+- Quantities are not supported under Reactant.
 
 ## Solving on a grid
 

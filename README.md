@@ -64,7 +64,7 @@ and Reactant compilation.
 
 - Flat and curved ΛCDM, wCDM, and w₀wₐCDM models without radiation
 - Unitless API (`H₀` in km/s/Mpc, distances in Mpc, times in Gyr) using LAL constants
-- Opt-in units: a [DynamicQuantities.jl](https://github.com/SymbolicML/DynamicQuantities.jl) `H₀` gives quantity results
+- Units: a [DynamicQuantities.jl](https://github.com/SymbolicML/DynamicQuantities.jl) `H₀`, such as `67.7us"km/s/Constants.Mpc"`, gives quantity results
 - Fixed-order Gauss–Legendre quadrature by default for ForwardDiff compatibility
 - CommonSolve grid tabulation with optional DataInterpolations.jl interpolation
 - Configurable Integrals.jl quadrature algorithms

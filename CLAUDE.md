@@ -12,7 +12,9 @@ BackgroundCosmology.jl: FLRW background cosmology (ΛCDM, wCDM, w0waCDM; flat or
   exact; `BackgroundSolver(distance = false)` / `(lookback = false)` skip one, held as type
   parameters so `solve` stays type stable), `ext/BackgroundCosmologyDataInterpolationsExt.jl`, and
   `ext/BackgroundCosmologyReactantExt.jl` (skips `_check_grid` for `Reactant.TracedRArray{<:Any,1}`).
-- DynamicQuantities is a hard dependency, but units are opt-in and selected by the type of `H₀`: a DynamicQuantities `H₀` gives quantities in
+- DynamicQuantities is a hard dependency and units are first-class, selected by the type of `H₀`;
+  plain numbers stay the default. `@us_str` is re-exported (not `@u_str`, which Unitful also
+  exports). A DynamicQuantities `H₀` gives quantities in
   symbolic km/s/Mpc, Mpc, Mpc³ and Gyr. The hooks are `_hubble_distance`, `_hubble_time_gyr` and
   `_value` (the number behind a result; use it wherever a dimensionless value is needed, as in
   `distmod` and `_curvature_argument`). Do not add unit-first methods. Volume elements carry no

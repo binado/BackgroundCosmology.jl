@@ -17,10 +17,12 @@ const METERS_PER_MPC = ustrip(Constants.pc) * 1.0e6
 const SECONDS_PER_GYR = ustrip(u"yr") * 1.0e9
 
 """
-    hubble_constant_si(H₀_km_s_mpc::Real) -> Float64
+    hubble_constant_si(H₀) -> Number
 
-Hubble constant in s⁻¹ from ``H_0`` in **km/s/Mpc** (same units as a plain `H₀` of an
-[`AbstractCosmology`](@ref)). The megaparsec is [`METERS_PER_MPC`](@ref).
+Hubble constant in s⁻¹. A plain `H₀` is in **km/s/Mpc** (as for an
+[`AbstractCosmology`](@ref)) and gives a `Float64`. A quantity with dimensions of inverse
+time gives a quantity in `us"s^-1"`; anything else throws a `DimensionError`. The
+megaparsec is [`METERS_PER_MPC`](@ref).
 """
 function hubble_constant_si(H₀_km_s_mpc::Real)
     return Float64(H₀_km_s_mpc) * 1000.0 / METERS_PER_MPC

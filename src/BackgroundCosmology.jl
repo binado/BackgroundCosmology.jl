@@ -41,7 +41,8 @@ export AbstractCosmology,
     comoving_volume_element,
     age,
     lookback_time,
-    hubble_constant_si
+    hubble_constant_si,
+    @us_str
 
 public AbstractCurvature, Flat, Curved, METERS_PER_MPC, interpolant
 
