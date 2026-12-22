@@ -253,32 +253,6 @@ end
     end
 end
 
-@testset "comoving_radial_distance preserves AD tags at z=0" begin
-    c_w0 = FlatWCDM(67.0, ForwardDiff.Dual(0.315), -0.9)
-    @test comoving_radial_distance(c_w0, 0.0) ≈ 0.0
-    @test comoving_radial_distance(c_w0, 0.0) isa ForwardDiff.Dual
-
-    zs = [0.0, 0.1]
-    r = comoving_radial_distance.(c_w0, zs)
-    @test all(x -> x isa ForwardDiff.Dual, r)
-
-    c_wa = FlatW0WaCDM(67.0, 0.315, -0.9, ForwardDiff.Dual(0.2))
-    @test comoving_radial_distance(c_wa, 0.0) ≈ 0.0
-    @test comoving_radial_distance(c_wa, 0.0) isa ForwardDiff.Dual
-end
-
-@testset "w preserves ForwardDiff derivatives" begin
-    f_w0 = w0 -> w(FlatWCDM(67.0, 0.3, w0), 0.5)
-    @test ForwardDiff.derivative(f_w0, -0.8) ≈ 1.0
-
-    g_w0 = w0 -> E(FlatWCDM(67.0, 0.3, w0), 0.5)
-    @test isfinite(ForwardDiff.derivative(g_w0, -0.8))
-    @test ForwardDiff.derivative(g_w0, -0.8) != 0.0
-
-    h_wa = wa -> w(FlatW0WaCDM(67.0, 0.3, -0.9, wa), 0.5)
-    @test ForwardDiff.derivative(h_wa, 0.2) ≈ 0.5 / (1 + 0.5)
-end
-
 @testset "E(z) reduces to ΛCDM at w0=-1" begin
     lcdm = FlatLCDM(70.0, 0.3)
     w0cdm_lim = FlatWCDM(70.0, 0.3, -1.0)
@@ -334,36 +308,6 @@ end
     z_fine = collect(LinRange(0.5, 20.0, 1024))
     @test comoving_radial_distance(solve(c; grid = z_fine)) ≈
         comoving_radial_distance.(c, z_fine) rtol = 1.0e-8
-
-    builders = (
-        (v -> FlatLCDM(67.0, v), 0.315),
-        (v -> FlatLCDM(v, 0.315), 67.0),
-        (v -> FlatWCDM(67.0, 0.315, v), -0.9),
-        (v -> FlatW0WaCDM(67.0, 0.315, -0.9, v), 0.2),
-        (v -> LCDM(67.0, 0.315, v), 0.1),
-        (v -> WCDM(67.0, 0.315, v, -0.9), -0.1),
-        (v -> W0WaCDM(67.0, v, -0.1, -0.9, 0.2), 0.315),
-    )
-
-    # ForwardDiff propagates through the full grid calculation.
-    for (build, x0) in builders
-        f_grid = v -> sum(luminosity_distance(solve(build(v); grid = z_grid)))
-        d = ForwardDiff.derivative(f_grid, x0)
-        @test isfinite(d)
-        @test d != 0.0
-        h = sqrt(eps(x0))
-        @test d ≈ (f_grid(x0 + h) - f_grid(x0 - h)) / (2h) rtol = 1.0e-5
-    end
-
-    # And through the scalar path.
-    for (build, x0) in builders
-        f_scalar = v -> luminosity_distance(build(v), 1.5)
-        d = ForwardDiff.derivative(f_scalar, x0)
-        @test isfinite(d)
-        @test d != 0.0
-        h = sqrt(eps(x0))
-        @test d ≈ (f_scalar(x0 + h) - f_scalar(x0 - h)) / (2h) rtol = 1.0e-5
-    end
 end
 
 @testset "redshift derivatives at zero" begin

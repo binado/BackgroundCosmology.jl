@@ -16,7 +16,6 @@ const _integrate = Hubble._integrate
 # Integrands take `(x, p)`, as in an `IntegralProblem`.
 expf(x, _) = exp(x)
 idf(x, _) = x
-dualf(x, _) = ForwardDiff.Dual(x, 1.0)
 inv_E(z, c) = inv(E(c, z))
 
 @testset "_integrate" begin
@@ -24,8 +23,6 @@ inv_E(z, c) = inv(E(c, z))
     @test _integrate(expf, 0.0, 1.0, nothing, gl(10)) ≈ exp(1) - 1 rtol = 1.0e-14
     @test _integrate(expf, 0.0, 1.0, nothing, (QuadGKJL(), TIGHT)) ≈
         exp(1) - 1 rtol = 1.0e-13
-    # f's output type is kept, so dual-valued integrands work.
-    @test _integrate(dualf, 0.0, 1.0, nothing, gl(3)) isa ForwardDiff.Dual
     # Composite rules and a precomputed-node constructor go through the same path.
     @test _integrate(
         expf,
@@ -103,33 +100,6 @@ end
     @test d_c[1] ≈
         hubble_distance(c) * _integrate(inv_E, 0.0, first(z), c, m) rtol = 1.0e-14
     @test d_c != comoving_radial_distance(solve(c; grid = z))
-end
-
-@testset "ForwardDiff through other algorithms" begin
-    build(θ) = FlatW0WaCDM(θ[1], θ[2], θ[3], θ[4])
-    θ0 = [67.0, 0.315, -0.9, 0.2]
-    function solved(θ, alg)
-        solver = BackgroundSolver(; integrator = alg, age_integrator = alg)
-        return solve(build(θ), solver; grid = [0.5, 1.3])
-    end
-    quantities = (
-        (
-            sol -> last(comoving_radial_distance(sol)),
-            θ -> comoving_radial_distance(build(θ), 1.3),
-        ),
-        (sol -> first(age(sol)), θ -> age(build(θ), 0.5)),
-    )
-    algs = (
-        Integrals.GaussLegendre(; n = 80),
-        (QuadGKJL(), TIGHT),
-        Integrals.GaussLegendre(; n = 60),
-    )
-    for (q, plain) in quantities
-        g0 = ForwardDiff.gradient(plain, θ0)
-        for alg in algs
-            @test ForwardDiff.gradient(θ -> q(solved(θ, alg)), θ0) ≈ g0 rtol = 1.0e-8
-        end
-    end
 end
 
 @testset "high redshift and the particle horizon" begin

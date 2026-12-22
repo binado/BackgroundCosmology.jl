@@ -19,9 +19,9 @@ FastGaussQuadrature.jl) with no adaptive branching:
 - Grid intervals in `solve`: 4 nodes per interval
 
 These defaults reach roughly `1e-12` relative accuracy across standard models while
-allowing `ForwardDiff` duals and [Reactant](reactant.md) tracing to pass through without
-branching. Going through `solve(IntegralProblem(...), alg)` adds only a small constant
-overhead (~160 bytes per call) compared with a hand-rolled loop.
+allowing `ForwardDiff` duals, Mooncake tangents, and [Reactant](reactant.md) tracing to pass
+through without branching. Going through `solve(IntegralProblem(...), alg)` adds only a
+small constant overhead (~160 bytes per call) compared with a hand-rolled loop.
 
 ## Choosing the quadrature algorithm
 
@@ -111,3 +111,26 @@ g_curved = ForwardDiff.gradient(
 
 You can also differentiate with respect to redshift `z` directly, e.g.
 `ForwardDiff.derivative(z -> luminosity_distance(c, z), 1.0)`.
+
+## Automatic differentiation with Mooncake
+
+The same default rules differentiate under [Mooncake.jl](https://github.com/chalk-lab/Mooncake.jl),
+for example through [DifferentiationInterface.jl](https://github.com/JuliaDiff/DifferentiationInterface.jl):
+
+```julia
+import DifferentiationInterface as DI
+using Mooncake # activates the DifferentiationInterface extension
+
+backend = DI.AutoMooncake()
+g = DI.gradient(θ -> luminosity_distance(build_flat(θ), 1.5), backend, θ_flat)
+```
+
+Direct observables, grid solutions, interpolated queries, and `redshift_at_lookback_time`
+all support Mooncake reverse-mode gradients; the opt-in test suite (`just test-ad`, in
+`test/ad`) checks them against ForwardDiff. Forward-mode Mooncake (`DI.AutoMooncakeForward()`)
+works as well.
+
+Two limits apply. Adaptive algorithms such as `QuadGKJL()` do not differentiate under
+Mooncake (it cannot handle the try/catch blocks in `QuadGK.cachedrule`); use the fixed-rule
+defaults, or ForwardDiff if you need an adaptive rule. Enzyme reverse mode currently fails on
+the default path; see [issue #38](https://github.com/binado/Hubble.jl/issues/38).
