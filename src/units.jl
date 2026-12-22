@@ -1,6 +1,7 @@
 # Units are selected by the type of `H₀`: every dimensional result is a dimensionless
-# integral times the Hubble distance or time, so only those two and the constructors need
-# quantity methods.
+# integral times the Hubble distance or time, so results only need quantity methods for
+# those two. This file also holds the quantity constructors, the conversion back to a
+# plain cosmology (`ustrip`) and the conversion of time inputs to Gyr.
 
 const Quantities = Union{AbstractQuantity, AbstractRealQuantity}
 
@@ -40,3 +41,45 @@ end
 
 # Only applied to results built from the two methods above, so already in native units.
 _value(x::Quantities) = ustrip(x)
+
+"""
+    ustrip(c::AbstractCosmology)
+
+Return the equivalent cosmology with a plain Hubble parameter in km/s/Mpc.
+The model family, geometry and other parameters are unchanged. Cosmologies
+with a numeric Hubble parameter are returned unchanged.
+
+This extends `DynamicQuantities.ustrip`, so load DynamicQuantities.jl to call it.
+A custom `AbstractCosmology` with a quantity-valued `H₀` needs its own method,
+which [`redshift_at_lookback_time`](@ref) also relies on.
+"""
+ustrip(c::AbstractCosmology) = _strip_cosmology(c, H₀(c))
+
+_strip_cosmology(c, h) = c
+
+function _strip_cosmology(c::LCDM, h::Quantities)
+    return LCDM(ustrip(h), Ωₘ(c), c.curvature)
+end
+
+function _strip_cosmology(c::WCDM, h::Quantities)
+    return WCDM(ustrip(h), Ωₘ(c), c.curvature, c.w0)
+end
+
+function _strip_cosmology(c::W0WaCDM, h::Quantities)
+    return W0WaCDM(ustrip(h), Ωₘ(c), c.curvature, c.w0, c.wa)
+end
+
+_strip_cosmology(c::AbstractCosmology, ::Quantities) = throw(ArgumentError(
+    "define DynamicQuantities.ustrip(::$(typeof(c))) returning the same cosmology " *
+        "with H₀ as a plain number in km/s/Mpc",
+))
+
+function _time_gyr(t::Quantities)
+    units = us"Gyr"
+    # Avoid a round-trip through SI for the native symbolic unit, in particular
+    # to preserve exactly the age boundary returned by age(c).
+    if dimension(t) isa AbstractSymbolicDimensions && dimension(t) == dimension(units)
+        return ustrip(t)
+    end
+    return ustrip(uconvert(units, uexpand(t)))
+end

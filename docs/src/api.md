@@ -51,8 +51,11 @@ comoving_volume_element
 ## Times and conversions
 
 ```@docs
+hubble_time
 age
 lookback_time
+redshift_at_lookback_time
+Hubble.ustrip(::AbstractCosmology)
 ```
 
 ## Quadrature

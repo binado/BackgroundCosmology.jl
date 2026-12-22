@@ -115,3 +115,56 @@ const UNIT_MODELS = [
         @test age(plain) isa Float64
     end
 end
+
+struct CustomCosmology{H} <: AbstractCosmology{Hubble.Flat}
+    H₀::H
+end
+
+@testset "ustrip of a custom cosmology" begin
+    plain = CustomCosmology(70.0)
+    @test ustrip(plain) === plain
+    c = CustomCosmology(70.0HUBBLE_UNITS)
+    @test_throws "ustrip(::CustomCosmology" ustrip(c)
+end
+
+@testset "strip cosmologies and inverse times" begin
+    for model in UNIT_MODELS
+        plain = cosmology(; H₀ = 70.0, model...)
+        si = 70.0 * 1000 / Hubble.METERS_PER_MPC
+        @test ustrip(plain) === plain
+        for h in (70.0HUBBLE_UNITS, si * u"s^-1", si * us"s^-1")
+            c = cosmology(; H₀ = h, model...)
+            stripped = ustrip(c)
+            @test typeof(stripped) == typeof(plain)
+            @test Ωₘ(stripped) == Ωₘ(plain)
+            @test Ωₖ(stripped) == Ωₖ(plain)
+            @test w(stripped, 0.0) == w(plain, 0.0)
+            @test w(stripped, 1.0) == w(plain, 1.0)
+            @test H₀(stripped) ≈ H₀(plain)
+            @test is_quantity(hubble_time(c), hubble_time(plain), GYR)
+            for z in (0.0, 0.5, 20.0)
+                t = lookback_time(c, z)
+                @test redshift_at_lookback_time(c, t) ≈ z atol = 1.0e-12
+                @test redshift_at_lookback_time(c, ustrip(t)) ≈ z atol = 1.0e-12
+                @test redshift_at_lookback_time(plain, t) ≈ z atol = 1.0e-12
+                @test redshift_at_lookback_time(
+                    c,
+                    ustrip(t) * Hubble.SECONDS_PER_GYR * u"s",
+                ) ≈
+                    z atol = 1.0e-12
+            end
+            @test redshift_at_lookback_time(c, age(c)) == Inf
+            @test_throws DimensionError redshift_at_lookback_time(c, 1.0MPC)
+        end
+    end
+    for h in (Float32(70), big"70.0")
+        c = FlatLCDM(h * HUBBLE_UNITS, 0.3)
+        @test typeof(H₀(ustrip(c))) == typeof(ustrip(H₀(c)))
+    end
+    t = lookback_time(FlatLCDM(70.0, 0.3), 1.5)
+    @test derivative(
+        h -> redshift_at_lookback_time(FlatLCDM(h * HUBBLE_UNITS, 0.3), t * GYR),
+        70.0,
+    ) ≈
+        derivative(h -> redshift_at_lookback_time(FlatLCDM(h, 0.3), t), 70.0)
+end

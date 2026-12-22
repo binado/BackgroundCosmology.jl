@@ -51,7 +51,8 @@ By default, all functions take and return plain numbers with no unit wrappers:
 - [`comoving_volume_element`](@ref) is **per steradian** (Mpc³ sr⁻¹). Redshift-population
   codes such as [GWDistributions.jl](https://github.com/binado/GWDistributions.jl) expect
   the all-sky `dV_c/dz`, which is `4π * comoving_volume_element(c, z)`.
-- Times ([`age`](@ref), [`lookback_time`](@ref)) are in Gyr.
+- Times ([`age`](@ref), [`lookback_time`](@ref), [`hubble_time`](@ref)) are in Gyr.
+  [`redshift_at_lookback_time`](@ref) inverts the lookback time.
 
 Cosmic times convert megaparsecs to meters with the IAU parsec (the same value as LAL's
 `LAL_PC_SI`). Comoving distances are computed from `c / H₀` directly in Mpc, so that

@@ -70,6 +70,8 @@ opt-in test suite covers:
 
 Outside this tracing guarantee:
 
+- `hubble_time`, `redshift_at_lookback_time` and `ustrip`, which the suite does not
+  cover. The inverse branches on runtime values, so do not expect it to trace.
 - Interpolated queries or any redshift off the stored grid (any non-`nothing`
   `interpolator`)
 - Non-default or adaptive Integrals.jl quadrature algorithms

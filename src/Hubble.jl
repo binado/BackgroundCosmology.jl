@@ -6,10 +6,12 @@ using DynamicQuantities:
     @us_str,
     AbstractQuantity,
     AbstractRealQuantity,
+    AbstractSymbolicDimensions,
     Constants,
+    dimension,
     uconvert,
-    uexpand,
-    ustrip
+    uexpand
+import DynamicQuantities: ustrip
 using FastGaussQuadrature: gausslegendre
 using Integrals: ChangeOfVariables, GaussLegendre, IntegralFunction, IntegralProblem
 using Integrals.SciMLBase: AbstractIntegralAlgorithm, FullSpecialize
@@ -32,6 +34,7 @@ export AbstractCosmology,
     hubble_parameter,
     w,
     hubble_distance,
+    hubble_time,
     comoving_radial_distance,
     comoving_transverse_distance,
     angular_diameter_distance,
@@ -41,6 +44,7 @@ export AbstractCosmology,
     comoving_volume_element,
     age,
     lookback_time,
+    redshift_at_lookback_time,
     @us_str
 
 public AbstractCurvature, Flat, Curved, interpolant
