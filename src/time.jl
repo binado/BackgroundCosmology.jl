@@ -59,7 +59,7 @@ inverse; other models use safeguarded Newton iterations in
 function redshift_at_lookback_time(c::AbstractCosmology, t::Number)
     t = _checked_lookback_time(t)
     c = ustrip(c)
-    return _invert_age(c, t, age(c, 0), _AGE_ALG)
+    return _invert_age(c, t, age(c, 0))
 end
 
 function _checked_lookback_time(t)
@@ -68,9 +68,8 @@ function _checked_lookback_time(t)
     return t
 end
 
-# `age0` is the age today in Gyr as computed by `integrator`, which the root solve reuses so
-# that both ends of `age0 - t` come from the same quadrature.
-function _invert_age(c, t, age0, integrator)
+# `age0` is the age today in Gyr.
+function _invert_age(c, t, age0)
     isfinite(age0) && age0 > 0 ||
         throw(DomainError(
             age0,
@@ -79,10 +78,10 @@ function _invert_age(c, t, age0, integrator)
     target = age0 - t
     iszero(t) && return zero(target)
     target <= zero(target) && return oftype(target, Inf)
-    return _redshift_from_age(c, target, age0, integrator)
+    return _redshift_from_age(c, target, age0)
 end
 
-function _redshift_from_age(c::FlatLCDM, target, age0, integrator)
+function _redshift_from_age(c::FlatLCDM, target, age0)
     om = Ωₘ(c)
     # The analytic inverse is exact, but `target` comes from the quadrature age. At small
     # Ωₘ the difference between the two is strongly amplified in z, whereas Newton inverts
@@ -92,28 +91,27 @@ function _redshift_from_age(c::FlatLCDM, target, age0, integrator)
         w = sqrt(om) / root * sinh(3 * root * target / (2 * hubble_time(c)))
         return _redshift_from_scale(w)
     end
-    return _inverse_age_newton(c, target, age0, integrator)
+    return _inverse_age_newton(c, target, age0)
 end
 
-_redshift_from_age(c::AbstractCosmology, target, age0, integrator) = _inverse_age_newton(
+_redshift_from_age(c::AbstractCosmology, target, age0) = _inverse_age_newton(
     c,
     target,
     age0,
-    integrator,
 )
 
 _redshift_from_scale(w) = inv(cbrt(w)^2) - 1
 
-# Solve `_age(c, z(w), integrator) = target` for w = (1+z)^(-3/2) in (0, 1]. Age increases with w, so
+# Solve `age(c, z(w)) = target` for w = (1+z)^(-3/2) in (0, 1]. Age increases with w, so
 # [lo, hi] brackets the root and a Newton step leaving it is replaced by bisection.
-function _inverse_age_newton(c::AbstractCosmology, target, age0, integrator)
+function _inverse_age_newton(c, target, age0)
     tH = hubble_time(c)
     lo, hi = zero(target), one(target)
     w = target / age0
     residual = zero(target)
     for _ in 1:64
         z = _redshift_from_scale(w)
-        residual = _age(c, z, integrator) - target
+        residual = age(c, z) - target
         slope = (2 * tH) / (3 * w * E(c, z))
         next = w - residual / slope
         # Take a Newton correction even at a converged primal root, so dual
