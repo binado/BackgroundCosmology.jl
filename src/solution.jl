@@ -314,7 +314,7 @@ function luminosity_distance(sol::CosmologySolution, z = sol.grid)
 end
 
 function distmod(sol::CosmologySolution, z = sol.grid)
-    return 5 .* log10.(luminosity_distance(sol, z)) .+ 25
+    return 5 .* log10.(_value.(luminosity_distance(sol, z))) .+ 25
 end
 
 function comoving_volume(sol::CosmologySolution, z = sol.grid)

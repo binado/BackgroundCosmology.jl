@@ -19,14 +19,18 @@ const SECONDS_PER_GYR = 365.25 * 24 * 3600 * 1.0e9
 """
     hubble_constant_si(H₀_km_s_mpc::Real) -> Float64
 
-Hubble constant in s⁻¹ from ``H_0`` in **km/s/Mpc** (same units as the `H₀` of every
+Hubble constant in s⁻¹ from ``H_0`` in **km/s/Mpc** (same units as a plain `H₀` of an
 [`AbstractCosmology`](@ref)). The megaparsec is [`METERS_PER_MPC`](@ref).
 """
 function hubble_constant_si(H₀_km_s_mpc::Real)
     return Float64(H₀_km_s_mpc) * 1000.0 / METERS_PER_MPC
 end
 
-# 1 / H₀ in Gyr for H₀ in km/s/Mpc.
+# The number behind a result in the native units (Mpc, Gyr, ...), for the places that need a
+# dimensionless value. The units extension strips quantities.
+_value(x) = x
+
+# 1 / H₀ in Gyr for H₀ in km/s/Mpc. The units extension adds the quantity method.
 # Deliberately no `Float64` conversion, so ForwardDiff duals in `H₀` propagate.
 _hubble_time_gyr(H₀_km_s_mpc::Number) = METERS_PER_MPC /
     (1000 * H₀_km_s_mpc) /

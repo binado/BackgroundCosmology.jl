@@ -3,7 +3,10 @@
 
 Hubble distance `c / H₀` in Mpc.
 """
-hubble_distance(c::AbstractCosmology) = SPEED_OF_LIGHT_KM_S / H₀(c)
+hubble_distance(c::AbstractCosmology) = _hubble_distance(H₀(c))
+
+# Dispatches on the type of `H₀`: the units extension adds the quantity method.
+_hubble_distance(H₀::Number) = SPEED_OF_LIGHT_KM_S / H₀
 
 # dz′/E(z′) in the variable u = 1 - 1/√(1+z′), so that z′ = u(2 - u)/s² with s = 1 - u.
 function _radial_integrand(u, c)
@@ -55,7 +58,7 @@ function _volume_factor(y)
     return ifelse(small, evalpoly(x, _VOLUME_SERIES), closed)
 end
 
-_curvature_argument(c, d_c) = Ωₖ(c) * (d_c / hubble_distance(c))^2
+_curvature_argument(c, d_c) = Ωₖ(c) * (_value(d_c) / _value(hubble_distance(c)))^2
 
 _transverse_distance(::AbstractCosmology{Flat}, d_c) = d_c
 function _transverse_distance(c::AbstractCosmology{<:Curved}, d_c)
@@ -105,7 +108,7 @@ end
 Distance modulus `5 log₁₀(d_L / Mpc) + 25`.
 """
 function distmod(c::AbstractCosmology, z::Number)
-    return 5 * log10(luminosity_distance(c, z)) + 25
+    return 5 * log10(_value(luminosity_distance(c, z))) + 25
 end
 
 """
