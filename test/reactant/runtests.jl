@@ -141,11 +141,16 @@ end
 
     @testset "traced quadrature rule" begin
         function with_rule(c, nodes, weights, z)
-            solver = BackgroundSolver(; integrator = Hubble.FixedRule(nodes, weights))
-            return (; distance = comoving_radial_distance(solve(c, solver; grid = z)))
+            traced_rule = Hubble.FixedRule(nodes, weights)
+            solver = BackgroundSolver(;
+                integrator = traced_rule,
+                age_integrator = traced_rule,
+            )
+            sol = solve(c, solver; grid = z)
+            return (; distance = comoving_radial_distance(sol), age = age(sol))
         end
         c = cosmology()
-        rule = Hubble.GaussLegendreRule(4)
+        rule = Hubble.GaussLegendreRule(8)
         z = [0.1, 0.5, 1.0]
         args = (
             Reactant.to_rarray(c; track_numbers = true),
@@ -157,12 +162,31 @@ end
         test_grid(compiled(args...), with_rule(c, rule.nodes, rule.weights, z))
     end
 
-    @testset "host grids are still validated" begin
-        # The extension skips validation only for traced arrays.
+    @testset "host grids and rules are still validated" begin
+        # The extension skips value validation only for traced real arrays.
         c = cosmology()
         @test_throws ArgumentError solve(c; grid = [0.2, 0.1])
         @test_throws ArgumentError solve(c; grid = [0.0, -0.1])
         @test_throws ArgumentError solve(c; grid = Float64[])
+
+        @test_throws ArgumentError Hubble.FixedRule([2.0], [2.0])
+        @test_throws ArgumentError Hubble.FixedRule([0.0], [1.0])
+        simpson = Hubble.FixedRule([-1.0, 0.0, 1.0], [1, 4, 1] ./ 3)
+        @test_throws ArgumentError BackgroundSolver(; age_integrator = simpson)
+
+        # Traced FixedRules still enforce length and real element types.
+        @test_throws ArgumentError @compile Hubble.FixedRule(
+            Reactant.to_rarray([0.0]),
+            Reactant.to_rarray([1.0, 1.0]),
+        )
+        @test_throws ArgumentError @compile Hubble.FixedRule(
+            Reactant.to_rarray(Float64[]),
+            Reactant.to_rarray(Float64[]),
+        )
+        @test_throws ArgumentError @compile Hubble.FixedRule(
+            Reactant.to_rarray(ComplexF64[0.0]),
+            Reactant.to_rarray([2.0]),
+        )
     end
 
     @testset "grid tracing scales with array operations" begin

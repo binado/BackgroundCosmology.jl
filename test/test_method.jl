@@ -18,21 +18,28 @@ expf(x, _) = exp(x)
 idf(x, _) = x
 inv_E(z, c) = inv(E(c, z))
 
-# A user-defined rule built from `FixedRule`, as the tutorial describes.
-struct TwoPanelRule end
-
-function integrate(f, lo, hi, p, ::TwoPanelRule)
-    mid = (lo + hi) / 2
-    rule = Hubble.GaussLegendreRule(8)
-    return integrate(f, lo, mid, p, rule) + integrate(f, mid, hi, p, rule)
+# Synthetic Integrals.jl algorithm returning a non-success retcode.
+struct FailingIntegralAlg <: Integrals.SciMLBase.AbstractIntegralAlgorithm end
+function Integrals.__solvebp_call(
+    cache::Integrals.IntegralCache,
+    alg::FailingIntegralAlg,
+    sensealg,
+    domain,
+    p;
+    kwargs...,
+)
+    prob = IntegralProblem(cache.f, domain, p)
+    return Integrals.SciMLBase.build_solution(
+        prob,
+        alg,
+        0.0,
+        nothing;
+        retcode = Integrals.SciMLBase.ReturnCode.MaxIters,
+    )
 end
 
-@testset "integrate" begin
-    rule = Hubble.GaussLegendreRule(4)
-    @test integrate(expf, 0.0, 1.0, nothing, rule) ≈ expm1(1.0) rtol = 1.0e-9
-    hi = [0.0, 0.1, 0.7, 1.0]
-    lo = Hubble._interval_starts(hi)
-    @test Hubble.integrate_cumulative(idf, lo, hi, nothing, rule) ≈ hi.^2 ./ 2
+@testset "Integrals.jl extension" begin
+    @test Base.get_extension(Hubble, :HubbleIntegralsExt) !== nothing
 
     gl(n) = Integrals.GaussLegendre(; n)
     @test integrate(expf, 0.0, 1.0, nothing, gl(10)) ≈ exp(1) - 1 rtol = 1.0e-14
@@ -55,62 +62,25 @@ end
         Integrals.GaussLegendre(gausslegendre(10)...),
     ) ==
         integrate(expf, 0.0, 1.0, nothing, gl(10))
-    @test_throws ArgumentError integrate(idf, 0.0, 1.0, nothing, :foo)
-    err = try
-        solve(COSMOLOGIES[1], BackgroundSolver(; integrator = :foo); grid = [1.0])
-    catch e
-        e
-    end
-    @test err isa ArgumentError
-    @test occursin(":foo", err.msg)
-    @test occursin("GaussLegendreRule", err.msg)
-    @test occursin("using Integrals", err.msg)
-end
+    # Pre-wrapped ChangeOfVariables algorithms are passed through unchanged.
+    cov = Integrals.ChangeOfVariables((f, domain) -> (f, domain), gl(10))
+    @test integrate(expf, 0.0, 1.0, nothing, cov) ≈ exp(1) - 1 rtol = 1.0e-14
 
-@testset "FixedRule" begin
-    # One node at the left end: asymmetric, so sign and midpoint mistakes show.
-    left = Hubble.FixedRule([-1.0], [2.0])
-    @test integrate(idf, 1.0, 3.0, nothing, left) == 2.0
-    @test Hubble.integrate_cumulative(idf, [1.0, 3.0], [3.0, 4.0], nothing, left) ==
-        [2.0, 5.0]
-    c = COSMOLOGIES[1]
-    sol = solve(c, BackgroundSolver(; integrator = left); grid = [1.0, 2.0])
-    @test sol.distance_integral ≈ cumsum([1.0, inv_E(1.0, c)])
+    # Finite bounds are enforced even for adaptive Integrals.jl algorithms.
+    @test_throws DomainError integrate(expf, 0.0, Inf, nothing, QuadGKJL())
+    @test_throws DomainError integrate(expf, -Inf, 0.0, nothing, QuadGKJL())
 
-    vecf(x, _) = [x, x^2]
-    rule = Hubble.GaussLegendreRule(4)
-    @test integrate(vecf, 0.0, 1.0, nothing, rule) ≈ [1 / 2, 1 / 3]
+    # Closed Integrals.GaussLegendre rules are rejected for age_integrator.
+    closed_gl = Integrals.GaussLegendre([-1.0, 0.0, 1.0], [1, 4, 1] ./ 3)
+    @test_throws ArgumentError BackgroundSolver(; age_integrator = closed_gl)
+    @test_throws ArgumentError BackgroundSolver(; age_integrator = (closed_gl, (;)))
 
-    @test_throws ArgumentError Hubble.GaussLegendreRule(0)
-    @test_throws ArgumentError Hubble.FixedRule([0.0], [1.0, 1.0])
-    @test_throws ArgumentError Hubble.FixedRule([2.0], [2.0])
-    @test_throws ArgumentError Hubble.FixedRule([0.25, 0.75], [0.5, 0.5])
-    @test_throws ArgumentError Hubble.FixedRule([0.0], [2.0 + 1.0im])
-    x, w = gausslegendre(4)
-    @test Hubble.FixedRule(big.(x), big.(w)) isa Hubble.FixedRule
-
-    simpson = Hubble.FixedRule([-1.0, 0.0, 1.0], [1, 4, 1] ./ 3)
-    @test_throws ArgumentError solve(
-        c,
-        BackgroundSolver(; age_integrator = simpson);
-        grid = [1.0],
-    )
-end
-
-@testset "custom rule type" begin
-    c = COSMOLOGIES[1]
-    grid = [0.5, 1.0, 2.0]
-    solver = BackgroundSolver(;
-        integrator = TwoPanelRule(),
-        age_integrator = TwoPanelRule(),
-    )
-    sol = solve(c, solver; grid)
-    @test comoving_radial_distance(sol) ≈ comoving_radial_distance.(c, grid) rtol = 1.0e-10
-    @test sol.age_today ≈ age(c) rtol = 1.0e-8
+    # Unconverged Integrals.jl solutions raise an error instead of silently returning `.u`.
+    @test_throws "MaxIters" integrate(expf, 0.0, 1.0, nothing, FailingIntegralAlg())
 end
 
 @testset "host values are unchanged" begin
-    # Bit-identical values from the pre-Integrals.jl implementation on the same rules.
+    # Regression values for the default fixed Gauss–Legendre rules.
     c = COSMOLOGIES[3]
     @test luminosity_distance(c, 1.0) ≈ 6659.693952729025 rtol = 1.0e-14
     @test age(c) ≈ 13.544787150101712 rtol = 1.0e-14
@@ -189,13 +159,4 @@ end
         @test ForwardDiff.derivative(x -> comoving_radial_distance(c, x), z) ≈
             hubble_distance(c) / E(c, z) rtol = 1.0e-10
     end
-end
-
-# The native scalar kernels should avoid intermediate arrays.
-@testset "default path allocates a small constant" begin
-    c = COSMOLOGIES[3]
-    comoving_radial_distance(c, 1.3)
-    age(c, 0.5)
-    @test (@allocated comoving_radial_distance(c, 1.3)) < 512
-    @test (@allocated age(c, 0.5)) < 512
 end

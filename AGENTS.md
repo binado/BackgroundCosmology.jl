@@ -7,7 +7,7 @@ Hubble.jl: FLRW background cosmology (ΛCDM, wCDM, w0waCDM; flat or curved) with
 ## Layout
 
 - `src/`: the package; `src/Hubble.jl` is the entry point.
-- `ext/`: DataInterpolations and Reactant extensions.
+- `ext/`: DataInterpolations, Integrals, and Reactant extensions.
 - `test/`: main suite; `test/reactant` is opt-in and has its own environment.
 - `docs/`: documentation site.
 

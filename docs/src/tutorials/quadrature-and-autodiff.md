@@ -20,8 +20,8 @@ The direct distance and age rules reach roughly `1e-12` relative accuracy across
 models. The accuracy of a grid solution depends on the grid spacing: for flat ΛCDM up to
 `z = 10`, the relative distance error is about `1e-14` at a spacing of 0.1, `1e-9` at 0.5 and
 `4e-7` at 1. Use a finer grid or a higher-order `integrator` for coarse grids. The fixed
-rules allow `ForwardDiff` duals, Mooncake tangents, and [Reactant](reactant.md) tracing to pass
-through without branching.
+rules allow `ForwardDiff` duals, Mooncake and Enzyme reverse-mode AD, and
+[Reactant](reactant.md) tracing to pass through without branching.
 
 ## Choosing the quadrature algorithm
 
@@ -152,8 +152,8 @@ Enzyme.gradient(Enzyme.Reverse, distance, 0.315)
 
 For grid solutions, construct the grid inside the differentiated function, as a `Vector`
 (for example `collect(range(0, 2; length = 65))`): Enzyme can fail on a range grid. When
-`solve` returns a shared constant grid, Enzyme can raise an activity error
-([issue #40](https://github.com/binado/Hubble.jl/issues/40)). For a shared grid,
+`solve` stores a shared constant grid in the returned solution, Enzyme can raise an activity
+error ([issue #40](https://github.com/binado/Hubble.jl/issues/40)). For a shared grid,
 enable runtime activity checks.
 
 ```julia

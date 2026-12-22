@@ -118,5 +118,5 @@ Rebuild the solution whenever the cosmological parameters change.
 
 - [Curved Cosmologies](tutorials/curvature.md) — open/closed geometry, `d_c` vs `d_M`, type dispatch, and closed-model edge cases.
 - [Grids and Interpolation](tutorials/grids-and-interpolation.md) — skipping integrals, `DataInterpolations.jl`, and custom interpolators.
-- [Quadrature and Autodiff](tutorials/quadrature-and-autodiff.md) — Integrals.jl algorithms, the particle horizon, and automatic differentiation with `ForwardDiff` and `Mooncake`.
+- [Quadrature and Autodiff](tutorials/quadrature-and-autodiff.md) — built-in and custom quadrature rules, optional Integrals.jl algorithms, the particle horizon, and automatic differentiation with `ForwardDiff`, `Mooncake`, and `Enzyme`.
 - [Compiling with Reactant](tutorials/reactant.md) — tracing scalar and grid-only calls with `Reactant.jl`.

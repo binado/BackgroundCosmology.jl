@@ -76,7 +76,8 @@ function _invert_age(c, t, age0)
     isfinite(age0) && age0 > 0 ||
         throw(DomainError(
             age0,
-            "age(c, 0) must be finite and positive: check H₀ and the density parameters",
+            "age(c, 0) must be finite and positive: check H₀, the density parameters, " *
+                "and age_integrator",
         ))
     target = age0 - t
     iszero(t) && return zero(target)

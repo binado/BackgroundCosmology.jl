@@ -2,10 +2,10 @@
 # environment (like `test/reactant`) so the main suite stays light.
 # Each backend is checked against ForwardDiff.
 #
-# Covered: the default fixed Gauss-Legendre path only. Adaptive
-# integrators such as `QuadGKJL()` are omitted because Mooncake cannot
+# Covered: both Mooncake and Enzyme cover the default fixed Gauss-Legendre path.
+# Adaptive integrators such as `QuadGKJL()` are omitted because Mooncake cannot
 # differentiate `QuadGK.cachedrule` (try/catch is unsupported); they are
-# exercised under ForwardDiff only, at the bottom of this file.
+# exercised under ForwardDiff only, in the `ForwardDiff-only propagation` testset below.
 # Derivative-oracle consistency tests (interpolated vs direct, analytic
 # derivative identities) remain in the main suite.
 
@@ -252,8 +252,37 @@ const FIXED_SOLVER = BackgroundSolver()
                 FIXED_SOLVER;
                 grid = collect(range(0.0, 2.0; length = 65)),
             ))),
+            om -> sum(lookback_time(solve(
+                FlatLCDM(67.0, om),
+                FIXED_SOLVER;
+                grid = collect(range(0.0, 2.0; length = 65)),
+            ))),
+            om -> sum(age(solve(
+                FlatLCDM(67.0, om),
+                FIXED_SOLVER;
+                grid = collect(range(0.0, 2.0; length = 65)),
+            ))),
+            om -> sum(luminosity_distance(solve(
+                FlatLCDM(67.0, om);
+                grid = collect(range(0.0, 2.0; length = 65)),
+            ))),
         )
         @test only(Enzyme.gradient(Enzyme.Reverse, f, 0.315)) ≈
             ForwardDiff.derivative(f, 0.315)
     end
+
+    # Documented runtime-activity workflow for a shared constant grid.
+    shared_loss(om) = sum(luminosity_distance(solve(FlatLCDM(67.0, om); grid = GRID)))
+    @test only(Enzyme.gradient(
+        Enzyme.set_runtime_activity(Enzyme.Reverse),
+        shared_loss,
+        0.315,
+    )) ≈
+        ForwardDiff.derivative(shared_loss, 0.315)
+
+    # Curved multi-parameter cosmology gradient.
+    curved_loss(θ) = luminosity_distance(W0WaCDM(θ[1], θ[2], θ[3], θ[4], θ[5]), 1.5)
+    θ_curved = [67.0, 0.315, 0.1, -0.9, 0.2]
+    @test only(Enzyme.gradient(Enzyme.Reverse, curved_loss, θ_curved)) ≈
+        ForwardDiff.gradient(curved_loss, θ_curved)
 end

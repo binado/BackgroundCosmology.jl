@@ -61,7 +61,7 @@ Hubble.ustrip(::AbstractCosmology)
 ## Quadrature
 
 The default rules use Gauss–Legendre quadrature. Loading Integrals.jl also enables its
-algorithms in `BackgroundSolver`, optionally paired with solver keywords.
+algorithms in [`BackgroundSolver`](@ref), optionally paired with solver keywords.
 
 ```@docs
 Hubble.FixedRule
