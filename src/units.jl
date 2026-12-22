@@ -1,6 +1,7 @@
 # Units are selected by the type of `H₀`: every dimensional result is a dimensionless
-# integral times the Hubble distance or time, so only those two and the constructors need
-# quantity methods.
+# integral times the Hubble distance or time, so results only need quantity methods for
+# those two. This file also holds the quantity constructors, the conversion back to a
+# plain cosmology (`ustrip`) and the conversion of time inputs to Gyr.
 
 const Quantities = Union{AbstractQuantity, AbstractRealQuantity}
 
@@ -47,6 +48,10 @@ _value(x::Quantities) = ustrip(x)
 Return the equivalent cosmology with a plain Hubble parameter in km/s/Mpc.
 The model family, geometry and other parameters are unchanged. Cosmologies
 with a numeric Hubble parameter are returned unchanged.
+
+This extends `DynamicQuantities.ustrip`, so load DynamicQuantities.jl to call it.
+A custom `AbstractCosmology` with a quantity-valued `H₀` needs its own method,
+which [`redshift_at_lookback_time`](@ref) also relies on.
 """
 ustrip(c::AbstractCosmology) = _strip_cosmology(c, H₀(c))
 
@@ -65,7 +70,8 @@ function _strip_cosmology(c::W0WaCDM, h::Quantities)
 end
 
 _strip_cosmology(c::AbstractCosmology, ::Quantities) = throw(ArgumentError(
-    "Define ustrip for this quantity-valued cosmology type.",
+    "define DynamicQuantities.ustrip(::$(typeof(c))) returning the same cosmology " *
+        "with H₀ as a plain number in km/s/Mpc",
 ))
 
 function _time_gyr(t::Quantities)

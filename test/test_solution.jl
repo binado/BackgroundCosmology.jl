@@ -301,3 +301,10 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
             ForwardDiff.gradient(direct_sum, θ) rtol = 1.0e-10
     end
 end
+
+@testset "Hubble time and inverse lookback time of a solution" begin
+    c = FlatLCDM(70.0, 0.3)
+    sol = solve(c; grid = [0.0, 1.0])
+    @test hubble_time(sol) == hubble_time(c)
+    @test redshift_at_lookback_time(sol, 5.0) == redshift_at_lookback_time(c, 5.0)
+end

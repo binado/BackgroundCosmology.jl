@@ -80,6 +80,32 @@ end
         -hubble_time(FlatLCDM(70.0, 0.3)) / 70.0
 end
 
+@testset "inverse lookback time at small Ωₘ" begin
+    for om in (1.0e-3, 1.0e-5, 1.0e-6, 1.0e-10, 1.0e-16)
+        c = FlatLCDM(70.0, om)
+        @test redshift_at_lookback_time(c, lookback_time(c, 0.5)) ≈ 0.5 rtol = 1.0e-8
+        @test redshift_at_lookback_time(c, 1.0e-300) >= 0
+    end
+end
+
+@testset "inverse lookback time failures" begin
+    for h in (-70.0, 0.0, NaN)
+        @test_throws DomainError redshift_at_lookback_time(FlatLCDM(h, 0.3), 1.0)
+    end
+    # De Sitter has no Big Bang.
+    @test_throws "failed to converge" redshift_at_lookback_time(FlatLCDM(70.0, 0.0), 5.0)
+end
+
+@testset "inverse lookback time solver" begin
+    # Ωₘ = 1 starts at the root, so the derivative comes only from the final correction.
+    f = om -> redshift_at_lookback_time(FlatLCDM(70.0, om), 5.0)
+    h = 1.0e-5
+    @test ForwardDiff.derivative(f, 1.0) ≈ (f(1 + h) - f(1 - h)) / (2h) rtol = 1.0e-6
+    # Unsafeguarded Newton steps do not converge here.
+    c = W0WaCDM(70.0, 0.01, 0.0, -0.2, 1.5)
+    @test redshift_at_lookback_time(c, lookback_time(c, 100.0)) ≈ 100.0 rtol = 1.0e-8
+end
+
 @testset "inverse lookback time" begin
     for c in (ALL_MODELS..., FlatLCDM(70.0, 1.0), LCDM(70.0, 0.0, 1.0), FlatLCDM(70.0, 1.2))
         @test redshift_at_lookback_time(c, 0) == 0

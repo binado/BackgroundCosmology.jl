@@ -127,6 +127,8 @@ on that grid, `age_today` in Gyr, and `distance_interpolant` and `lookback_inter
 is `nothing`, as is its interpolant.
 
 Distance, volume, and time functions accept the solution as their first argument.
+[`hubble_time`](@ref) and [`redshift_at_lookback_time`](@ref) use only the solution's
+cosmology, not its tables or `age_integrator`.
 Omit the redshift or pass `sol.grid` to use the stored integral values; each call returns a
 fresh array. A scalar or vector of other redshifts evaluates the interpolants on
 `[0, last(sol.grid)]`; any redshift outside that range (or `NaN`) throws a `DomainError`,
@@ -290,6 +292,11 @@ H₀(sol::CosmologySolution) = H₀(sol.cosmology)
 Ωₘ(sol::CosmologySolution) = Ωₘ(sol.cosmology)
 Ωₖ(sol::CosmologySolution) = Ωₖ(sol.cosmology)
 hubble_distance(sol::CosmologySolution) = hubble_distance(sol.cosmology)
+hubble_time(sol::CosmologySolution) = hubble_time(sol.cosmology)
+
+function redshift_at_lookback_time(sol::CosmologySolution, t::Number)
+    return redshift_at_lookback_time(sol.cosmology, t)
+end
 
 E(sol::CosmologySolution, z = sol.grid) = E.(sol.cosmology, z)
 w(sol::CosmologySolution, z = sol.grid) = w.(sol.cosmology, z)

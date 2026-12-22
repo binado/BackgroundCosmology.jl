@@ -116,6 +116,17 @@ const UNIT_MODELS = [
     end
 end
 
+struct CustomCosmology{H} <: AbstractCosmology{Hubble.Flat}
+    H₀::H
+end
+
+@testset "ustrip of a custom cosmology" begin
+    plain = CustomCosmology(70.0)
+    @test ustrip(plain) === plain
+    c = CustomCosmology(70.0HUBBLE_UNITS)
+    @test_throws "ustrip(::CustomCosmology" ustrip(c)
+end
+
 @testset "strip cosmologies and inverse times" begin
     for model in UNIT_MODELS
         plain = cosmology(; H₀ = 70.0, model...)

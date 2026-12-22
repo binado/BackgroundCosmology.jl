@@ -43,10 +43,16 @@ _time_gyr(t::Number) = t
 Invert [`lookback_time`](@ref), returning a dimensionless redshift. Plain
 times are in Gyr; time quantities are converted to Gyr independently of the
 units of the cosmology. Zero maps to zero, and times at or beyond
-`age(c, 0)` map to `Inf`. Negative and NaN times throw a `DomainError`.
+`age(c, 0)` map to `Inf`. Negative and NaN times throw a `DomainError`, as does
+a cosmology whose `age(c, 0)` is not finite and positive.
 
-For a cosmology with a Big Bang, the inverse is unique. Flat ΛCDM with
-positive matter and cosmological-constant densities uses the analytic
+The boundary is exact for times in Gyr. A time converted from another unit is
+subject to rounding, so `age(c)` expressed in seconds may give a very large
+finite redshift instead of `Inf`.
+
+For a cosmology with a Big Bang, the inverse is unique. Models without one, such
+as a bounce or de Sitter (`Ωₘ = 0` with a cosmological constant), are not
+supported and may throw. Flat ΛCDM with `1e-3 ≤ Ωₘ < 1` uses the analytic
 inverse; other models use safeguarded Newton iterations in
 `(1+z)^(-3/2)`. The scalar interior solution supports ForwardDiff.
 """
@@ -55,6 +61,11 @@ function redshift_at_lookback_time(c::AbstractCosmology, t::Number)
     t >= zero(t) || throw(DomainError(t, "lookback time must be nonnegative"))
     c = ustrip(c)
     age0 = age(c, 0)
+    isfinite(age0) && age0 > 0 ||
+        throw(DomainError(
+            age0,
+            "age(c, 0) must be finite and positive: check H₀ and the density parameters",
+        ))
     target = age0 - t
     iszero(t) && return zero(target)
     target <= zero(target) && return oftype(target, Inf)
@@ -63,7 +74,10 @@ end
 
 function _redshift_from_age(c::FlatLCDM, target, age0)
     om = Ωₘ(c)
-    if 0 < om < 1
+    # The analytic inverse is exact, but `target` comes from the quadrature age. At small
+    # Ωₘ the difference between the two is strongly amplified in z, whereas Newton inverts
+    # the same quadrature that produced `target`.
+    if 1.0e-3 <= om < 1
         root = sqrt(1 - om)
         w = sqrt(om) / root * sinh(3 * root * target / (2 * hubble_time(c)))
         return _redshift_from_scale(w)
@@ -79,10 +93,13 @@ _redshift_from_age(c::AbstractCosmology, target, age0) = _inverse_age_newton(
 
 _redshift_from_scale(w) = inv(cbrt(w)^2) - 1
 
+# Solve `age(c, z(w)) = target` for w = (1+z)^(-3/2) in (0, 1]. Age increases with w, so
+# [lo, hi] brackets the root and a Newton step leaving it is replaced by bisection.
 function _inverse_age_newton(c, target, age0)
     tH = hubble_time(c)
     lo, hi = zero(target), one(target)
     w = target / age0
+    residual = zero(target)
     for _ in 1:64
         z = _redshift_from_scale(w)
         residual = age(c, z) - target
@@ -100,5 +117,9 @@ function _inverse_age_newton(c, target, age0)
         end
         w = lo < next < hi ? next : (lo + hi) / 2
     end
-    error("inverse lookback time failed to converge")
+    error(
+        "inverse lookback time failed to converge for $c at a lookback time of " *
+            "$(age0 - target) Gyr (last residual $residual Gyr). The model may have no " *
+            "Big Bang, or be near-loitering, where the age quadrature is unreliable.",
+    )
 end
