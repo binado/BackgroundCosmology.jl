@@ -31,8 +31,8 @@ Abstract supertype for FLRW cosmologies without radiation. `K` is the geometry, 
 can dispatch on `AbstractCosmology{Flat}` or `AbstractCosmology{<:Curved}`.
 
 The type of `H₀` selects the units. A plain number is in km/s/Mpc and gives plain results:
-distances in Mpc, volumes in Mpc³, times in Gyr. With DynamicQuantities.jl loaded, `H₀` may
-be a quantity with dimensions of inverse time (otherwise a `DimensionError`). It is stored
+distances in Mpc, volumes in Mpc³, times in Gyr. `H₀` may also be a DynamicQuantities.jl
+quantity with dimensions of inverse time (otherwise a `DimensionError`). It is stored
 in symbolic km/s/Mpc, and dimensional results are quantities in those same units, without
 `sr` for [`comoving_volume_element`](@ref). `E`, `w` and [`distmod`](@ref) stay plain.
 """

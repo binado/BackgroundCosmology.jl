@@ -1,17 +1,6 @@
-module BackgroundCosmologyDynamicQuantitiesExt
-
 # Units are selected by the type of `H₀`: every dimensional result is a dimensionless
 # integral times the Hubble distance or time, so only those two and the constructors need
-# methods here.
-
-using BackgroundCosmology: AbstractCurvature, BackgroundCosmology, LCDM, W0WaCDM, WCDM
-using DynamicQuantities:
-    @us_str,
-    AbstractQuantity,
-    AbstractRealQuantity,
-    uconvert,
-    uexpand,
-    ustrip
+# quantity methods.
 
 const Quantities = Union{AbstractQuantity, AbstractRealQuantity}
 
@@ -25,42 +14,29 @@ end
 # Every builder ends in one of these three. Each calls the fully parameterized constructor,
 # which does not dispatch back here. The `::Number` annotations avoid an ambiguity with the
 # default constructors.
-function BackgroundCosmology.LCDM(H₀::Quantities, Ωₘ::Number, k::AbstractCurvature)
+function LCDM(H₀::Quantities, Ωₘ::Number, k::AbstractCurvature)
     h = _to_hubble_units(H₀)
     return LCDM{typeof(k), typeof(h), typeof(Ωₘ)}(h, Ωₘ, k)
 end
 
-function BackgroundCosmology.WCDM(
-    H₀::Quantities,
-    Ωₘ::Number,
-    k::AbstractCurvature,
-    w0::Number,
-)
+function WCDM(H₀::Quantities, Ωₘ::Number, k::AbstractCurvature, w0::Number)
     h = _to_hubble_units(H₀)
     return WCDM{typeof(k), typeof(h), typeof(Ωₘ), typeof(w0)}(h, Ωₘ, k, w0)
 end
 
-function BackgroundCosmology.W0WaCDM(
-    H₀::Quantities,
-    Ωₘ::Number,
-    k::AbstractCurvature,
-    w0::Number,
-    wa::Number,
-)
+function W0WaCDM(H₀::Quantities, Ωₘ::Number, k::AbstractCurvature, w0::Number, wa::Number)
     h = _to_hubble_units(H₀)
     C = W0WaCDM{typeof(k), typeof(h), typeof(Ωₘ), typeof(w0), typeof(wa)}
     return C(h, Ωₘ, k, w0, wa)
 end
 
-function BackgroundCosmology._hubble_distance(H₀::Quantities)
-    return BackgroundCosmology._hubble_distance(ustrip(H₀)) * us"Constants.Mpc"
+function _hubble_distance(H₀::Quantities)
+    return _hubble_distance(ustrip(H₀)) * us"Constants.Mpc"
 end
 
-function BackgroundCosmology._hubble_time_gyr(H₀::Quantities)
-    return BackgroundCosmology._hubble_time_gyr(ustrip(H₀)) * us"Gyr"
+function _hubble_time_gyr(H₀::Quantities)
+    return _hubble_time_gyr(ustrip(H₀)) * us"Gyr"
 end
 
 # Only applied to results built from the two methods above, so already in native units.
-BackgroundCosmology._value(x::Quantities) = ustrip(x)
-
-end
+_value(x::Quantities) = ustrip(x)

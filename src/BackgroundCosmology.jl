@@ -1,11 +1,18 @@
 module BackgroundCosmology
 
 using CommonSolve: CommonSolve, solve
+using DynamicQuantities:
+    @u_str,
+    @us_str,
+    AbstractQuantity,
+    AbstractRealQuantity,
+    Constants,
+    uconvert,
+    uexpand,
+    ustrip
 using FastGaussQuadrature: gausslegendre
 using Integrals: ChangeOfVariables, GaussLegendre, IntegralFunction, IntegralProblem
 using Integrals.SciMLBase: AbstractIntegralAlgorithm, FullSpecialize
-using PhysicalConstants.CODATA2022: SpeedOfLightInVacuum
-using Unitful: @u_str, ustrip
 
 export AbstractCosmology,
     LCDM,
@@ -43,6 +50,7 @@ include("model.jl")
 include("quadrature.jl")
 include("distance.jl")
 include("time.jl")
+include("units.jl")
 include("solution.jl")
 
 end # module
