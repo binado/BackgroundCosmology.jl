@@ -13,6 +13,12 @@ makedocs(;
     pages = [
         "Home" => "index.md",
         "Getting Started" => "getting-started.md",
+        "Tutorials" => [
+            "Curved Cosmologies" => "tutorials/curvature.md",
+            "Grids and Interpolation" => "tutorials/grids-and-interpolation.md",
+            "Quadrature and Autodiff" => "tutorials/quadrature-and-autodiff.md",
+            "Compiling with Reactant" => "tutorials/reactant.md",
+        ],
         "API Reference" => "api.md",
     ],
     format = DocumenterVitepress.MarkdownVitepress(; repo = REPO, devbranch = DEVBRANCH),
