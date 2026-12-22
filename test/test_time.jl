@@ -73,3 +73,55 @@ end
         @test d ≈ (f(x0 + h) - f(x0 - h)) / (2h) rtol = 1.0e-6
     end
 end
+
+@testset "Hubble time" begin
+    @test hubble_time(FlatLCDM(70.0, 0.3)) ≈ 13.96846030972556
+    @test derivative(h -> hubble_time(FlatLCDM(h, 0.3)), 70.0) ≈
+        -hubble_time(FlatLCDM(70.0, 0.3)) / 70.0
+end
+
+@testset "inverse lookback time" begin
+    for c in (ALL_MODELS..., FlatLCDM(70.0, 1.0), LCDM(70.0, 0.0, 1.0), FlatLCDM(70.0, 1.2))
+        @test redshift_at_lookback_time(c, 0) == 0
+        @test redshift_at_lookback_time(c, age(c)) == Inf
+        @test redshift_at_lookback_time(c, age(c) + 1) == Inf
+        @test redshift_at_lookback_time(c, Inf) == Inf
+        @test_throws DomainError redshift_at_lookback_time(c, -0.1)
+        @test_throws DomainError redshift_at_lookback_time(c, NaN)
+        for z in (0.001, 0.5, 3.0, 20.0, 1000.0)
+            t = lookback_time(c, z)
+            @test redshift_at_lookback_time(c, t) ≈ z rtol = 1.0e-8
+        end
+        z = 1.5
+        t = lookback_time(c, z)
+        @test derivative(t -> redshift_at_lookback_time(c, t), t) ≈
+            (1 + z) * E(c, z) / hubble_time(c) rtol = 1.0e-9
+    end
+
+    for build in (
+            h -> FlatLCDM(h, 0.315),
+            h -> LCDM(h, 0.315, -0.1),
+            h -> W0WaCDM(h, 0.315, 0.1, -0.9, 0.2),
+        )
+        c = build(70.0)
+        z = 1.5
+        t = lookback_time(c, z)
+        @test derivative(h -> redshift_at_lookback_time(build(h), t), 70.0) ≈
+            (1 + z) * E(c, z) / hubble_time(c) * t / 70.0 rtol = 1.0e-9
+        @test abs(derivative(
+            h -> redshift_at_lookback_time(build(h), lookback_time(build(h), z)),
+            70.0,
+        )) <
+            1.0e-9
+    end
+    for (build, x) in (
+            (v -> LCDM(70.0, 0.315, v), 0.1),
+            (v -> FlatW0WaCDM(70.0, 0.315, -0.9, v), 0.2),
+        )
+        z = 1.5
+        t = lookback_time(build(x), z)
+        f = v -> redshift_at_lookback_time(build(v), t)
+        h = 1.0e-5
+        @test derivative(f, x) ≈ (f(x + h) - f(x - h)) / (2h) rtol = 1.0e-6
+    end
+end
