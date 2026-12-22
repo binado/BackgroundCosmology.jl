@@ -73,7 +73,6 @@ Outside this tracing guarantee:
 - Interpolated queries or any redshift off the stored grid (any non-`nothing`
   `interpolator`)
 - Non-default or adaptive Integrals.jl quadrature algorithms
-- `hubble_constant_si`, which explicitly converts to a host `Float64`
 - Models where `E² < 0`, which produce `NaN` under Reactant instead of throwing a
   `DomainError`
 

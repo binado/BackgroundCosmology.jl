@@ -53,7 +53,7 @@ By default, all functions take and return plain numbers with no unit wrappers:
   the all-sky `dV_c/dz`, which is `4π * comoving_volume_element(c, z)`.
 - Times ([`age`](@ref), [`lookback_time`](@ref)) are in Gyr.
 
-[`hubble_constant_si`](@ref) and cosmic times convert megaparsecs using
+Cosmic times convert megaparsecs using
 [`METERS_PER_MPC`](@ref) (`LAL_PC_SI * 1e6`, matching astrogwb's `MPC_IN_METERS`).
 Comoving distances are computed from `c / H₀` directly in Mpc, so that conversion factor
 cancels.
@@ -83,8 +83,18 @@ c = cosmology(; H₀ = 67.66us"km/s/Constants.Mpc")
 - [`E`](@ref), [`w`](@ref) and [`distmod`](@ref) stay plain numbers, as do redshifts.
 - [`comoving_volume_element`](@ref) comes back in Mpc³ without `sr`, which is dimensionless
   in DynamicQuantities, so units cannot catch a missing `4π`.
-- [`hubble_constant_si`](@ref) gives a quantity in s⁻¹ when `H₀` is one.
 - Quantities are not supported under Reactant.
+
+The Hubble constant in s⁻¹ is a unit conversion:
+
+```@example units
+using DynamicQuantities
+
+(;
+    from_quantity = uconvert(us"s^-1", H₀(c)),
+    from_number = ustrip(u"s^-1", 67.66u"km/s/Constants.Mpc"), # a plain Float64
+)
+```
 
 ## Solving on a grid
 

@@ -8,8 +8,7 @@ using BackgroundCosmology:
     METERS_PER_MPC,
     _de_density_ratio,
     _sinhc,
-    _volume_factor,
-    hubble_constant_si
+    _volume_factor
 
 const FLAT_MODELS = (
     FlatLCDM(67.0, 0.315),
@@ -46,8 +45,6 @@ end
     @test METERS_PER_MPC === lal_mpc
     @test METERS_PER_MPC === 3.085677581491367278913937957796471611e22
     @test METERS_PER_MPC != 3.085677581e22
-    @test hubble_constant_si(70.0) === 70.0 * 1000.0 / lal_mpc
-    @test hubble_constant_si(70) isa Float64
 
     # Already matched LAL; kept here so a later edit cannot drift them quietly.
     # LAL_C_SI is 299792458 m/s. LAL_YRJUL_SI is the Julian year, 31557600 s.

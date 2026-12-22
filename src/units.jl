@@ -1,6 +1,6 @@
 # Units are selected by the type of `H₀`: every dimensional result is a dimensionless
-# integral times the Hubble distance or time, so only those two, the constructors and
-# `hubble_constant_si` need quantity methods.
+# integral times the Hubble distance or time, so only those two and the constructors need
+# quantity methods.
 
 const Quantities = Union{AbstractQuantity, AbstractRealQuantity}
 
@@ -36,15 +36,6 @@ end
 
 function _hubble_time_gyr(H₀::Quantities)
     return _hubble_time_gyr(ustrip(H₀)) * us"Gyr"
-end
-
-# `AbstractRealQuantity` is a `Real`, so it needs its own method to take precedence over the
-# plain one.
-hubble_constant_si(H₀::AbstractQuantity) = _hubble_constant_si_quantity(H₀)
-hubble_constant_si(H₀::AbstractRealQuantity) = _hubble_constant_si_quantity(H₀)
-
-function _hubble_constant_si_quantity(H₀)
-    return hubble_constant_si(ustrip(_to_hubble_units(H₀))) * us"s^-1"
 end
 
 # Only applied to results built from the two methods above, so already in native units.
