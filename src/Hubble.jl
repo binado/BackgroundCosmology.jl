@@ -1,16 +1,7 @@
 module Hubble
 
 using CommonSolve: CommonSolve, solve
-using DynamicQuantities:
-    @u_str,
-    @us_str,
-    AbstractQuantity,
-    AbstractRealQuantity,
-    AbstractSymbolicDimensions,
-    Constants,
-    dimension,
-    uconvert,
-    uexpand
+using DynamicQuantities: @u_str, @us_str, Constants, UnionAbstractQuantity, uexpand
 import DynamicQuantities: ustrip
 using FastGaussQuadrature: gausslegendre
 using Integrals: ChangeOfVariables, GaussLegendre, IntegralFunction, IntegralProblem

@@ -58,7 +58,7 @@ function _volume_factor(y)
     return ifelse(small, evalpoly(x, _VOLUME_SERIES), closed)
 end
 
-_curvature_argument(c, d_c) = Ωₖ(c) * (_value(d_c) / _value(hubble_distance(c)))^2
+_curvature_argument(c, d_c) = Ωₖ(c) * (ustrip(d_c) / ustrip(hubble_distance(c)))^2
 
 _transverse_distance(::AbstractCosmology{Flat}, d_c) = d_c
 function _transverse_distance(c::AbstractCosmology{<:Curved}, d_c)
@@ -108,7 +108,7 @@ end
 Distance modulus `5 log₁₀(d_L / Mpc) + 25`.
 """
 function distmod(c::AbstractCosmology, z::Number)
-    return 5 * log10(_value(luminosity_distance(c, z))) + 25
+    return 5 * log10(ustrip(luminosity_distance(c, z))) + 25
 end
 
 """

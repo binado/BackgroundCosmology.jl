@@ -56,7 +56,10 @@ supported and may throw. Flat ΛCDM with `1e-3 ≤ Ωₘ < 1` uses the analytic
 inverse; other models use safeguarded Newton iterations in
 `(1+z)^(-3/2)`. The scalar interior solution supports ForwardDiff.
 """
-function redshift_at_lookback_time(c::AbstractCosmology, t::Number)
+function redshift_at_lookback_time(
+    c::AbstractCosmology,
+    t::Union{Number, UnionAbstractQuantity},
+)
     t = _checked_lookback_time(t)
     c = ustrip(c)
     return _invert_age(c, t, age(c, 0))

@@ -1,5 +1,12 @@
 using DataInterpolations: CubicHermiteSpline
-using DynamicQuantities: @u_str, @us_str, DimensionError, dimension, ustrip
+using DynamicQuantities:
+    @u_str,
+    @us_str,
+    DimensionError,
+    GenericQuantity,
+    RealQuantity,
+    dimension,
+    ustrip
 using ForwardDiff: derivative
 
 const HUBBLE_UNITS = us"km/s/Constants.Mpc"
@@ -86,6 +93,23 @@ const UNIT_MODELS = [
             @test_throws DimensionError FlatLCDM(h, 0.3)
             @test_throws DimensionError FlatWCDM(h, 0.3, -0.9)
             @test_throws DimensionError FlatW0WaCDM(h, 0.3, -0.9, 0.2)
+        end
+    end
+
+    @testset "$Q inputs" for Q in (RealQuantity, GenericQuantity)
+        c = FlatLCDM(convert(Q, 70.0HUBBLE_UNITS), 0.3)
+        @test is_quantity(H₀(c), 70.0, HUBBLE_UNITS)
+        @test_throws DimensionError FlatLCDM(convert(Q, 70.0MPC), 0.3)
+        plain = FlatLCDM(70.0, 0.3)
+        t = convert(Q, lookback_time(plain, 1.5) * GYR)
+        @test redshift_at_lookback_time(c, t) ≈ 1.5
+        @test redshift_at_lookback_time(solve(c; grid = [0.0]), t) ≈ 1.5
+        @test_throws DimensionError redshift_at_lookback_time(c, convert(Q, 1.0MPC))
+    end
+
+    @testset "native H₀ is stored exactly" begin
+        for h in range(50.0, 90.0; length = 1001)
+            @test ustrip(H₀(FlatLCDM(h * HUBBLE_UNITS, 0.3))) === h
         end
     end
 
