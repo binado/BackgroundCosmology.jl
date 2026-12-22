@@ -1,12 +1,12 @@
 # Repository Guidelines
 
-BackgroundCosmology.jl: FLRW background cosmology (ΛCDM, wCDM, w0waCDM; flat or curved) with a
+Hubble.jl: FLRW background cosmology (ΛCDM, wCDM, w0waCDM; flat or curved) with a
 [Cosmology.jl](https://github.com/JuliaAstro/Cosmology.jl)-style API. Plain numbers by default
 (`H₀` in km/s/Mpc, distances in Mpc, times in Gyr); a DynamicQuantities `H₀` gives quantities.
 
 ## Layout
 
-- `src/`: the package; `src/BackgroundCosmology.jl` is the entry point.
+- `src/`: the package; `src/Hubble.jl` is the entry point.
 - `ext/`: DataInterpolations and Reactant extensions.
 - `test/`: main suite; `test/reactant` is opt-in and has its own environment.
 - `docs/`: documentation site.

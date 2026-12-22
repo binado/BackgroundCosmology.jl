@@ -1,4 +1,4 @@
-name = "BackgroundCosmology"
+name = "Hubble"
 uuid = "2d447719-857e-46c1-9a42-11db63d1a3c6"
 version = "0.5.0"
 authors = ["binado <bernardopveronese@gmail.com>"]
@@ -14,8 +14,8 @@ DataInterpolations = "82cc6244-b520-54b8-b5a6-8a565e85f1d0"
 Reactant = "3c362404-f566-11ee-1572-e11a4b42c853"
 
 [extensions]
-BackgroundCosmologyDataInterpolationsExt = "DataInterpolations"
-BackgroundCosmologyReactantExt = "Reactant"
+HubbleDataInterpolationsExt = "DataInterpolations"
+HubbleReactantExt = "Reactant"
 
 [compat]
 Aqua = "0.8"

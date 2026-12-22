@@ -35,16 +35,16 @@ function (itp::LinearTable)(x)
     return (1 - t) * itp.y[i] + t * itp.y[i + 1]
 end
 
-BackgroundCosmology.interpolant(::Linear, z, y, dydx) = LinearTable(z, y)
+Hubble.interpolant(::Linear, z, y, dydx) = LinearTable(z, y)
 ```
 """
 function interpolant(method, z, y, dydx)
     throw(ArgumentError(
-        "no `BackgroundCosmology.interpolant` method for interpolator $(repr(method)). " *
+        "no `Hubble.interpolant` method for interpolator $(repr(method)). " *
             "Load DataInterpolations.jl (`using DataInterpolations`) and pass one of its " *
             "types, e.g. `BackgroundSolver(interpolator = CubicHermiteSpline)` " *
             "(also PCHIPInterpolation, CubicSpline, QuadraticSpline, LinearInterpolation), " *
-            "or add a method `BackgroundCosmology.interpolant(::MyMethod, z, y, dydx)` " *
+            "or add a method `Hubble.interpolant(::MyMethod, z, y, dydx)` " *
             "that returns a callable `itp(z)`.",
     ))
 end

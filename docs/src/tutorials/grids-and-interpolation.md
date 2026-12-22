@@ -1,7 +1,7 @@
 # Grids and Interpolation
 
 ```@meta
-CurrentModule = BackgroundCosmology
+CurrentModule = Hubble
 ```
 
 For repeated queries at the same cosmological parameters, use [`solve`](@ref) to tabulate
@@ -20,7 +20,7 @@ with a fixed 4-node Gauss–Legendre rule and computes `age_today` once using
 Without an interpolation package, `solve` produces a grid-only [`CosmologySolution`](@ref):
 
 ```@example grids
-using BackgroundCosmology
+using Hubble
 
 c = cosmology(; H₀ = 67.0, Ωₘ = 0.315, w0 = -0.9, wa = 0.2)
 z = range(0.0, 2.0; length = 201)
@@ -70,7 +70,7 @@ Querying a skipped quantity throws an `ArgumentError`. [`E`](@ref), [`w`](@ref),
 
 ## Querying between nodes with DataInterpolations.jl
 
-BackgroundCosmology has no hard dependency on an interpolation library. Loading
+Hubble has no hard dependency on an interpolation library. Loading
 [DataInterpolations.jl](https://github.com/SciML/DataInterpolations.jl) activates an
 extension supporting:
 
@@ -133,7 +133,7 @@ when choosing a grid.
 ## Custom interpolators
 
 To plug in another interpolation package or your own scheme, define a method for
-[`BackgroundCosmology.interpolant`](@ref):
+[`Hubble.interpolant`](@ref):
 
 ```@example grids
 struct MyLinear end
@@ -149,7 +149,7 @@ function (itp::MyLinearTable)(x)
     return (1 - t) * itp.y[i] + t * itp.y[i + 1]
 end
 
-BackgroundCosmology.interpolant(::MyLinear, z, y, dydx) = MyLinearTable(z, y)
+Hubble.interpolant(::MyLinear, z, y, dydx) = MyLinearTable(z, y)
 
 custom = solve(c, BackgroundSolver(; interpolator = MyLinear()); grid = z)
 (;

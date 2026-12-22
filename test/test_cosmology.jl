@@ -1,14 +1,8 @@
 using QuadGK
 using Test
 using ForwardDiff
-using BackgroundCosmology
-using BackgroundCosmology:
-    Curved,
-    Flat,
-    METERS_PER_MPC,
-    _de_density_ratio,
-    _sinhc,
-    _volume_factor
+using Hubble
+using Hubble: Curved, Flat, METERS_PER_MPC, _de_density_ratio, _sinhc, _volume_factor
 
 const FLAT_MODELS = (
     FlatLCDM(67.0, 0.315),
@@ -48,10 +42,9 @@ end
 
     # Already matched LAL; kept here so a later edit cannot drift them quietly.
     # LAL_C_SI is 299792458 m/s. LAL_YRJUL_SI is the Julian year, 31557600 s.
-    @test BackgroundCosmology.SPEED_OF_LIGHT_KM_S === 299792458.0 / 1000
-    @test BackgroundCosmology.SECONDS_PER_GYR === 31557600.0 * 1.0e9
-    @test BackgroundCosmology._hubble_time_gyr(70.0) ===
-        lal_mpc / (1000 * 70.0) / (31557600.0 * 1.0e9)
+    @test Hubble.SPEED_OF_LIGHT_KM_S === 299792458.0 / 1000
+    @test Hubble.SECONDS_PER_GYR === 31557600.0 * 1.0e9
+    @test Hubble._hubble_time_gyr(70.0) === lal_mpc / (1000 * 70.0) / (31557600.0 * 1.0e9)
 end
 
 @testset "basic cosmology helpers" begin

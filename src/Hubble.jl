@@ -1,4 +1,4 @@
-module BackgroundCosmology
+module Hubble
 
 using CommonSolve: CommonSolve, solve
 using DynamicQuantities:

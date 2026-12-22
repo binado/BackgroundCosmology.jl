@@ -1,14 +1,14 @@
-using BackgroundCosmology
+using Hubble
 using Documenter
 using DocumenterVitepress
 
-const REPO = "github.com/binado/BackgroundCosmology.jl"
+const REPO = "github.com/binado/Hubble.jl"
 const DEVBRANCH = "main"
 
 makedocs(;
     root = @__DIR__,
-    sitename = "BackgroundCosmology.jl",
-    modules = [BackgroundCosmology],
+    sitename = "Hubble.jl",
+    modules = [Hubble],
     checkdocs = :public,
     pages = [
         "Home" => "index.md",

@@ -1,16 +1,16 @@
 # API Reference
 
 ```@meta
-CurrentModule = BackgroundCosmology
+CurrentModule = Hubble
 ```
 
 ## Models and expansion
 
 ```@docs
 AbstractCosmology
-BackgroundCosmology.AbstractCurvature
-BackgroundCosmology.Flat
-BackgroundCosmology.Curved
+Hubble.AbstractCurvature
+Hubble.Flat
+Hubble.Curved
 LCDM
 WCDM
 W0WaCDM
@@ -32,7 +32,7 @@ w
 solve
 BackgroundSolver
 CosmologySolution
-BackgroundCosmology.interpolant
+Hubble.interpolant
 ```
 
 ## Distances and volumes

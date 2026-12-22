@@ -1,7 +1,7 @@
 using Test
-using BackgroundCosmology
+using Hubble
 
-@testset "BackgroundCosmology" begin
+@testset "Hubble" begin
     include("test_cosmology.jl")
     include("test_time.jl")
     include("test_method.jl")
