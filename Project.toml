@@ -7,7 +7,6 @@ authors = ["binado <bernardopveronese@gmail.com>"]
 CommonSolve = "38540f10-b2f7-11e9-35d8-d573e4eb0ff2"
 DynamicQuantities = "06fc5a27-2a28-4c7c-a15d-362465fb6821"
 FastGaussQuadrature = "442a2c76-b920-505d-bb47-c5924d526838"
-LinearAlgebra = "37e2e46d-f89d-539d-b4ee-838fcccc9c8e"
 
 [weakdeps]
 DataInterpolations = "82cc6244-b520-54b8-b5a6-8a565e85f1d0"
@@ -28,7 +27,6 @@ FastGaussQuadrature = "1"
 ForwardDiff = "1"
 Integrals = "5.6"
 JET = "0.11, 0.12, 0.13"
-LinearAlgebra = "1"
 QuadGK = "2.11.3"
 Reactant = "0.2.313"
 Test = "1"

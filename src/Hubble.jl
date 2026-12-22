@@ -4,7 +4,6 @@ using CommonSolve: CommonSolve, solve
 using DynamicQuantities: @u_str, @us_str, Constants, UnionAbstractQuantity, uexpand
 import DynamicQuantities: ustrip
 using FastGaussQuadrature: gausslegendre
-using LinearAlgebra: dot
 
 export AbstractCosmology,
     LCDM,

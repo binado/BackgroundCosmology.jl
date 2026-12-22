@@ -1,12 +1,46 @@
+# Element-wise checks, which the Reactant extension skips for traced arrays.
+function _check_nodes(nodes)
+    all(x -> x isa Real && -1 <= x <= 1, nodes) ||
+        throw(ArgumentError("`nodes` must be real and lie in [-1, 1]"))
+    return nothing
+end
+
+function _check_weights(weights)
+    # A loose tolerance: this catches rules written for another interval, such as [0, 1],
+    # and must accept e.g. `BigFloat` copies of `Float64` data.
+    all(x -> x isa Real, weights) && isapprox(sum(weights), 2; rtol = 1.0e-4) ||
+        throw(ArgumentError(
+            "`weights` must be real and sum to 2, the length of [-1, 1], got $(sum(weights))",
+        ))
+    return nothing
+end
+
+_has_lower_endpoint(nodes) = any(==(-1), nodes)
+
 """
     FixedRule(nodes, weights)
 
-A fixed quadrature rule on `[-1, 1]`. Supply equal-length vectors of real nodes and
-weights. Use an open rule for age integrals to avoid the singular lower endpoint.
+A fixed quadrature rule on `[-1, 1]`. `nodes` and `weights` are non-empty real vectors of
+equal length, with nodes in `[-1, 1]` and weights summing to 2; anything else throws an
+`ArgumentError`. An age integral needs an open rule (no node at `-1`), since its
+integrand is singular there. The values of traced Reactant arrays are not checked.
 """
-struct FixedRule{X, W}
+struct FixedRule{X <: AbstractVector{<:Number}, W <: AbstractVector{<:Number}}
     nodes::X
     weights::W
+
+    # `Number`, not `Real`: traced Reactant numbers are not `Real`.
+    function FixedRule(nodes::X, weights::W) where {X <: AbstractVector{<:Number}, W <:
+        AbstractVector{<:Number}}
+        length(nodes) == length(weights) > 0 ||
+            throw(ArgumentError(
+                "`nodes` and `weights` must be non-empty and of equal length, " *
+                    "got $(length(nodes)) and $(length(weights))",
+            ))
+        _check_nodes(nodes)
+        _check_weights(weights)
+        return new{X, W}(nodes, weights)
+    end
 end
 
 """
@@ -19,18 +53,41 @@ GaussLegendreRule(n) = FixedRule(gausslegendre(n)...)
 """
     integrate(f, lo, hi, p, rule)
 
-Integrate `x -> f(x, p)` over the finite interval `[lo, hi]`. Extend this method for
-custom rules. The default [`integrate_cumulative`](@ref) calls it with a vector-valued
-integrand, so rules that only support scalars should also specialize that method.
+Integrate `x -> f(x, p)` over the finite interval `[lo, hi]`. Add a method for your own
+rule type to plug it in. The default [`integrate_cumulative`](@ref) calls it with a
+vector-valued integrand (a [`FixedRule`](@ref) accepts one), so rules that only support
+scalars should also specialize that function.
 """
 function integrate(f::F, lo, hi, p, rule::FixedRule) where {F}
     half = (hi - lo) / 2
     mid = (hi + lo) / 2
-    return half * dot(rule.weights, (f(mid + half * x, p) for x in rule.nodes))
+    # Not `dot`, which recurses into the values of a vector-valued integrand.
+    # Summed strictly left to right (unlike `sum`) so that equal integrals round equally, as
+    # in `lookback_time` at z = 0 under Reactant.
+    total = mapfoldl(+, eachindex(rule.nodes, rule.weights)) do i
+        rule.weights[i] * f(mid + half * rule.nodes[i], p)
+    end
+    return half * total
 end
 
 function integrate(f, lo, hi, p, alg)
-    throw(ArgumentError("Unsupported integration rule $(typeof(alg))"))
+    throw(ArgumentError(
+        "unsupported integration rule $(repr(alg)). Use `Hubble.GaussLegendreRule(n)`, " *
+            "`Hubble.FixedRule(nodes, weights)` or a rule type with its own " *
+            "`Hubble.integrate` method. Integrals.jl algorithms, optionally as " *
+            "`(algorithm, kwargs::NamedTuple)`, need `using Integrals`.",
+    ))
+end
+
+# The age integrand is 0·∞ at its lower limit, which a node at -1 would evaluate. Checked
+# on the rule rather than the result, so that nothing branches on traced values.
+_check_open(rule) = nothing
+function _check_open(rule::FixedRule)
+    _has_lower_endpoint(rule.nodes) &&
+        throw(ArgumentError(
+            "`age_integrator` must be an open rule, but it has a node at -1",
+        ))
+    return nothing
 end
 
 """
@@ -55,9 +112,9 @@ function _interval_integrand(t, (f, lo, hi, p))
     return half .* f.((hi .+ lo) ./ 2 .+ half .* t, Ref(p))
 end
 
-# All intervals are one vector-valued integral, which is faster than one solve per interval
-# on all but very small grids. The intervals share their evaluation points, so an adaptive
-# `alg` refines them together and applies its tolerances to the norm of the vector.
+# Fallback for rules other than `FixedRule`: all intervals are one vector-valued integral,
+# which is faster than one integral per interval on all but very small grids. The intervals
+# share their evaluation points, so an adaptive `alg` refines them together and applies its tolerances to the norm of the vector.
 function integrate_cumulative(f::F, lo, hi, p, alg) where {F}
     intervals = integrate(_interval_integrand, -1.0, 1.0, (f, lo, hi, p), alg)
     # Materialize numeric-wrapper arrays before the scan, including on a host grid
@@ -67,7 +124,8 @@ end
 
 # Defaults, one per integrand (each is pinned against adaptive QuadGK in the tests).
 # The grid path matches astrogwb's composite rule (`GAUSS_LEGENDRE_ORDER = 4`: 4 nodes
-# per grid interval reach near machine precision for the smooth integrand 1/E(z)). The
+# per grid interval reach near machine precision for the smooth integrand 1/E(z) when the
+# spacing is about 0.1; the error grows quickly on coarser grids). The
 # scalar rule covers the whole range in one shot; in the variable 1 - 1/√(1+z) order 40
 # stays below 1e-12 relative error up to z = Inf for the tested models. The age integral is
 # smooth in √a, where order 64 is ample.

@@ -16,14 +16,18 @@ FastGaussQuadrature.jl) with no adaptive branching:
 - Ages (`age` and `sol.age_today`): 64 nodes in ``\sqrt{a}``
 - Grid intervals in `solve`: 4 nodes per interval
 
-These defaults reach roughly `1e-12` relative accuracy across standard models while
-allowing `ForwardDiff` duals, Mooncake tangents, and [Reactant](reactant.md) tracing to pass
+The direct distance and age rules reach roughly `1e-12` relative accuracy across standard
+models. The accuracy of a grid solution depends on the grid spacing: for flat ΛCDM up to
+`z = 10`, the relative distance error is about `1e-14` at a spacing of 0.1, `1e-9` at 0.5 and
+`4e-7` at 1. Use a finer grid or a higher-order `integrator` for coarse grids. The fixed
+rules allow `ForwardDiff` duals, Mooncake tangents, and [Reactant](reactant.md) tracing to pass
 through without branching.
 
 ## Choosing the quadrature algorithm
 
 Use `BackgroundSolver(integrator = Hubble.GaussLegendreRule(8))` for eight nodes per interval.
-You can also supply a `Hubble.FixedRule(nodes, weights)` on `[-1, 1]`.
+You can also supply a `Hubble.FixedRule(nodes, weights)` on `[-1, 1]`, with weights
+summing to 2.
 
 After loading Integrals.jl, pass any `SciMLBase.AbstractIntegralAlgorithm` to [`BackgroundSolver`](@ref) via
 `integrator` (used on each grid interval) and `age_integrator` (used once for `age_today`).
@@ -132,8 +136,8 @@ all support Mooncake reverse-mode gradients; the opt-in test suite (`just test-a
 `test/ad`) checks them against ForwardDiff. Forward-mode Mooncake (`DI.AutoMooncakeForward()`)
 works as well.
 
-Mooncake cannot differentiate through the try/catch blocks in `QuadGK.cachedrule`.
-Use the fixed-rule defaults with Mooncake or ForwardDiff for adaptive quadrature.
+Mooncake cannot differentiate through the try/catch blocks in `QuadGK.cachedrule`, so use
+the fixed rules with it. If you need an adaptive rule, differentiate with ForwardDiff.
 
 ## Automatic differentiation with Enzyme
 
@@ -146,7 +150,8 @@ distance(om) = comoving_radial_distance(FlatLCDM(67.0, om), 1.5)
 Enzyme.gradient(Enzyme.Reverse, distance, 0.315)
 ```
 
-For grid solutions, construct the grid inside the differentiated function. When
+For grid solutions, construct the grid inside the differentiated function, as a `Vector`
+(for example `collect(range(0, 2; length = 65))`): Enzyme can fail on a range grid. When
 `solve` returns a shared constant grid, Enzyme can raise an activity error
 ([issue #40](https://github.com/binado/Hubble.jl/issues/40)). For a shared grid,
 enable runtime activity checks.

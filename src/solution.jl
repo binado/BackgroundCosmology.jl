@@ -61,7 +61,8 @@ the age today, in the variable of [`age`](@ref) (default a fixed 64-node rule). 
 [Integrals.jl](https://github.com/SciML/Integrals.jl) enables its algorithms, optionally paired with
 solver keywords as `(QuadGKJL(), (; reltol = 1e-12))`. The age integrand has a removable
 `0·∞` at its lower endpoint, so `age_integrator` must be an open rule (Gauss–Legendre and
-Gauss–Kronrod are).
+Gauss–Kronrod are). A `FixedRule` with a node at `-1` is rejected by `solve`; other closed
+rules give a `NaN` age.
 
 The `interpolator` reconstructs the two dimensionless cumulative integrals, of `1/E` (radial
 distance) and of `1/((1+z) E)` (lookback time), between grid nodes through
@@ -189,6 +190,7 @@ function CommonSolve.solve(
         c,
         alg.integrator,
     )
+    _check_open(alg.age_integrator)
     inv_E = inv.(E.(c, grid))
     distance_itp = _tabulate(alg.interpolator, grid, distance_integral, inv_E)
     lookback_itp = _tabulate(

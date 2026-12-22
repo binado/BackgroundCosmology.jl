@@ -18,6 +18,15 @@ expf(x, _) = exp(x)
 idf(x, _) = x
 inv_E(z, c) = inv(E(c, z))
 
+# A user-defined rule built from `FixedRule`, as the tutorial describes.
+struct TwoPanelRule end
+
+function integrate(f, lo, hi, p, ::TwoPanelRule)
+    mid = (lo + hi) / 2
+    rule = Hubble.GaussLegendreRule(8)
+    return integrate(f, lo, mid, p, rule) + integrate(f, mid, hi, p, rule)
+end
+
 @testset "integrate" begin
     rule = Hubble.GaussLegendreRule(4)
     @test integrate(expf, 0.0, 1.0, nothing, rule) ≈ expm1(1.0) rtol = 1.0e-9
@@ -53,7 +62,51 @@ inv_E(z, c) = inv(E(c, z))
         e
     end
     @test err isa ArgumentError
-    @test occursin("Symbol", err.msg)
+    @test occursin(":foo", err.msg)
+    @test occursin("GaussLegendreRule", err.msg)
+    @test occursin("using Integrals", err.msg)
+end
+
+@testset "FixedRule" begin
+    # One node at the left end: asymmetric, so sign and midpoint mistakes show.
+    left = Hubble.FixedRule([-1.0], [2.0])
+    @test integrate(idf, 1.0, 3.0, nothing, left) == 2.0
+    @test Hubble.integrate_cumulative(idf, [1.0, 3.0], [3.0, 4.0], nothing, left) ==
+        [2.0, 5.0]
+    c = COSMOLOGIES[1]
+    sol = solve(c, BackgroundSolver(; integrator = left); grid = [1.0, 2.0])
+    @test sol.distance_integral ≈ cumsum([1.0, inv_E(1.0, c)])
+
+    vecf(x, _) = [x, x^2]
+    rule = Hubble.GaussLegendreRule(4)
+    @test integrate(vecf, 0.0, 1.0, nothing, rule) ≈ [1 / 2, 1 / 3]
+
+    @test_throws ArgumentError Hubble.GaussLegendreRule(0)
+    @test_throws ArgumentError Hubble.FixedRule([0.0], [1.0, 1.0])
+    @test_throws ArgumentError Hubble.FixedRule([2.0], [2.0])
+    @test_throws ArgumentError Hubble.FixedRule([0.25, 0.75], [0.5, 0.5])
+    @test_throws ArgumentError Hubble.FixedRule([0.0], [2.0 + 1.0im])
+    x, w = gausslegendre(4)
+    @test Hubble.FixedRule(big.(x), big.(w)) isa Hubble.FixedRule
+
+    simpson = Hubble.FixedRule([-1.0, 0.0, 1.0], [1, 4, 1] ./ 3)
+    @test_throws ArgumentError solve(
+        c,
+        BackgroundSolver(; age_integrator = simpson);
+        grid = [1.0],
+    )
+end
+
+@testset "custom rule type" begin
+    c = COSMOLOGIES[1]
+    grid = [0.5, 1.0, 2.0]
+    solver = BackgroundSolver(;
+        integrator = TwoPanelRule(),
+        age_integrator = TwoPanelRule(),
+    )
+    sol = solve(c, solver; grid)
+    @test comoving_radial_distance(sol) ≈ comoving_radial_distance.(c, grid) rtol = 1.0e-10
+    @test sol.age_today ≈ age(c) rtol = 1.0e-8
 end
 
 @testset "host values are unchanged" begin

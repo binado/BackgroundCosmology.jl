@@ -139,6 +139,24 @@ end
         test_grid(compiled(c_ra, z_ra), distances_only(c, z))
     end
 
+    @testset "traced quadrature rule" begin
+        function with_rule(c, nodes, weights, z)
+            solver = BackgroundSolver(; integrator = Hubble.FixedRule(nodes, weights))
+            return (; distance = comoving_radial_distance(solve(c, solver; grid = z)))
+        end
+        c = cosmology()
+        rule = Hubble.GaussLegendreRule(4)
+        z = [0.1, 0.5, 1.0]
+        args = (
+            Reactant.to_rarray(c; track_numbers = true),
+            Reactant.to_rarray(rule.nodes),
+            Reactant.to_rarray(rule.weights),
+            Reactant.to_rarray(z),
+        )
+        compiled = @compile with_rule(args...)
+        test_grid(compiled(args...), with_rule(c, rule.nodes, rule.weights, z))
+    end
+
     @testset "host grids are still validated" begin
         # The extension skips validation only for traced arrays.
         c = cosmology()
