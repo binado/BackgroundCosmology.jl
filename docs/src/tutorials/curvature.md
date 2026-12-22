@@ -1,7 +1,7 @@
 # Curved Cosmologies
 
 ```@meta
-CurrentModule = BackgroundCosmology
+CurrentModule = Hubble
 ```
 
 Pass `Ωₖ` to [`cosmology`](@ref) (or construct [`LCDM`](@ref), [`WCDM`](@ref), or
@@ -11,7 +11,7 @@ universe and negative `Ωₖ` gives a closed one.
 ## Open, flat, and closed models
 
 ```@example curvature
-using BackgroundCosmology
+using Hubble
 
 flat = cosmology(; H₀ = 67.0, Ωₘ = 0.315)
 open_c = cosmology(; H₀ = 67.0, Ωₘ = 0.315, Ωₖ = 0.05)
@@ -59,8 +59,8 @@ The spatial geometry is the type parameter of [`AbstractCosmology`](@ref):
 Methods can therefore dispatch on flat or curved geometries directly:
 
 ```@example curvature
-is_flat(::AbstractCosmology{BackgroundCosmology.Flat}) = true
-is_flat(::AbstractCosmology{<:BackgroundCosmology.Curved}) = false
+is_flat(::AbstractCosmology{Hubble.Flat}) = true
+is_flat(::AbstractCosmology{<:Hubble.Curved}) = false
 
 (is_flat(flat), is_flat(open_c), is_flat(closed_c))
 ```

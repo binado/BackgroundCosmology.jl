@@ -1,4 +1,4 @@
-using BackgroundCosmology
+using Hubble
 using ForwardDiff
 using Test
 
@@ -17,7 +17,7 @@ function (itp::PlainLinearInterpolant)(x)
     t = (x - z[i]) / (z[i + 1] - z[i])
     return (1 - t) * y[i] + t * y[i + 1]
 end
-BackgroundCosmology.interpolant(::PlainLinear, z, y, _) = PlainLinearInterpolant(z, y)
+Hubble.interpolant(::PlainLinear, z, y, _) = PlainLinearInterpolant(z, y)
 
 # Cubic Hermite interpolation using the exact node derivatives.
 struct PlainHermite end
@@ -35,7 +35,7 @@ function (itp::PlainHermiteInterpolant)(x)
     return s^2 * ((1 + 2t) * y[i] + t * h * dydx[i]) +
         t^2 * ((1 + 2s) * y[i + 1] - s * h * dydx[i + 1])
 end
-function BackgroundCosmology.interpolant(::PlainHermite, z, y, dydx)
+function Hubble.interpolant(::PlainHermite, z, y, dydx)
     return PlainHermiteInterpolant(z, y, dydx)
 end
 
@@ -43,7 +43,7 @@ end
 struct Recorder
     tables::Vector{Any}
 end
-function BackgroundCosmology.interpolant(r::Recorder, z, y, dydx)
+function Hubble.interpolant(r::Recorder, z, y, dydx)
     push!(r.tables, (; z, y, dydx))
     return PlainLinearInterpolant(z, y)
 end
@@ -71,11 +71,7 @@ function thrown(f)
 end
 
 @testset "interpolant interface" begin
-    @test Base.get_extension(
-        BackgroundCosmology,
-        :BackgroundCosmologyDataInterpolationsExt,
-    ) ===
-        nothing
+    @test Base.get_extension(Hubble, :HubbleDataInterpolationsExt) === nothing
     c = FlatW0WaCDM(67.0, 0.315, -0.9, 0.2)
     grid = range(0.0, 3.0; length = 301)
 
@@ -122,7 +118,7 @@ end
         err = thrown(() -> solve(c, BackgroundSolver(; interpolator = :cubic); grid))
         @test occursin(":cubic", err.msg)
         @test occursin("DataInterpolations", err.msg)
-        @test occursin("BackgroundCosmology.interpolant", err.msg)
+        @test occursin("Hubble.interpolant", err.msg)
     end
 
     @testset "contract" begin
@@ -145,11 +141,7 @@ end
         @test all(t -> length(t.z) == 2 && first(t.z) == 0, rec.tables)
 
         # A type stored in the solver keeps `interpolant` dispatch static.
-        @test BackgroundSolver(
-            BackgroundCosmology._GRID_ALG,
-            BackgroundCosmology._AGE_ALG,
-            Float64,
-        ).interpolator ===
+        @test BackgroundSolver(Hubble._GRID_ALG, Hubble._AGE_ALG, Float64).interpolator ===
             Float64
         @test typeof(BackgroundSolver(; interpolator = Float64)).parameters[3] ==
             Core.Typeof(Float64)

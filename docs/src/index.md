@@ -1,6 +1,6 @@
-# BackgroundCosmology.jl
+# Hubble.jl
 
-BackgroundCosmology.jl computes distances, volumes, and cosmic times for FLRW
+Hubble.jl computes distances, volumes, and cosmic times for FLRW
 cosmologies. It supports ΛCDM, wCDM, and w₀wₐCDM, flat or curved, with no radiation.
 
 Inputs and outputs are plain numbers by default. The Hubble constant is in km/s/Mpc,
@@ -10,7 +10,7 @@ For a single redshift, call an observable directly. To reuse the integrated
 background across many queries, solve on a grid first.
 
 ```@example
-using BackgroundCosmology
+using Hubble
 using DataInterpolations: CubicHermiteSpline
 
 c = cosmology()

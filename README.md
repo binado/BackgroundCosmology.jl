@@ -1,6 +1,6 @@
-# BackgroundCosmology.jl
+# Hubble.jl
 
-[![CI](https://github.com/binado/BackgroundCosmology.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/binado/BackgroundCosmology.jl/actions/workflows/CI.yml)
+[![CI](https://github.com/binado/Hubble.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/binado/Hubble.jl/actions/workflows/CI.yml)
 [![code style: fatou](https://img.shields.io/badge/code_style-fatou-black)](https://github.com/jolars/fatou)
 
 FLRW background cosmology for gravitational-wave population work, with a
@@ -11,7 +11,7 @@ by default (`H₀` in km/s/Mpc, distances in Mpc, times in Gyr).
 
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/binado/BackgroundCosmology.jl")
+Pkg.add(url = "https://github.com/binado/Hubble.jl")
 ```
 
 ## Usage
@@ -19,7 +19,7 @@ Pkg.add(url = "https://github.com/binado/BackgroundCosmology.jl")
 ### Direct evaluation
 
 ```julia
-using BackgroundCosmology
+using Hubble
 
 c = cosmology()                                                # FlatLCDM (Planck 2018)
 c = cosmology(; H₀ = 67.0, Ωₘ = 0.315, w0 = -0.9, wa = 0.2)    # FlatW0WaCDM
@@ -39,7 +39,7 @@ Tabulate once per cosmology when evaluating at many redshifts, and optionally lo
 [DataInterpolations.jl](https://github.com/SciML/DataInterpolations.jl) to query between nodes:
 
 ```julia
-using BackgroundCosmology
+using Hubble
 
 c = cosmology()
 z = range(0.0, 2.0; length = 201)
@@ -56,7 +56,7 @@ luminosity_distance(itp, 1.235)           # scalar query
 lookback_time(itp, [0.25, 1.235])         # vector query
 ```
 
-See the [documentation](https://binado.github.io/BackgroundCosmology.jl/dev/) for tutorials on
+See the [documentation](https://binado.github.io/Hubble.jl/dev/) for tutorials on
 curved cosmologies, grids and custom interpolators, quadrature and automatic differentiation,
 and Reactant compilation.
 

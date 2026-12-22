@@ -1,7 +1,7 @@
 # Getting Started
 
 ```@meta
-CurrentModule = BackgroundCosmology
+CurrentModule = Hubble
 ```
 
 ## Installation
@@ -10,7 +10,7 @@ On Julia 1.12 or later, install directly from GitHub:
 
 ```julia
 using Pkg
-Pkg.add(url = "https://github.com/binado/BackgroundCosmology.jl")
+Pkg.add(url = "https://github.com/binado/Hubble.jl")
 ```
 
 ## Models and observables
@@ -20,7 +20,7 @@ arguments. Supply `w0` for wCDM, or both `w0` and `wa` for w₀wₐCDM. Models a
 you pass `Ωₖ`.
 
 ```@example basics
-using BackgroundCosmology
+using Hubble
 
 c = cosmology(; H₀ = 67.0, Ωₘ = 0.315, w0 = -0.9, wa = 0.2)
 z = 1.0
@@ -64,7 +64,7 @@ The type of `H₀` selects the units: a plain number gives plain results, and a
 quantities back. The `us"..."` string macro is re-exported, so there is nothing else to load:
 
 ```@example units
-using BackgroundCosmology
+using Hubble
 
 c = cosmology(; H₀ = 67.66us"km/s/Constants.Mpc")
 

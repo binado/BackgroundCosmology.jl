@@ -1,5 +1,5 @@
 using ForwardDiff
-using BackgroundCosmology
+using Hubble
 using QuadGK
 using Test
 
@@ -7,7 +7,7 @@ using Test
 function lcdm_age_gyr(H₀, Ωₘ, z)
     ΩΛ = 1 - Ωₘ
     a = inv(1 + z)
-    hubble_time_gyr = BackgroundCosmology._hubble_time_gyr(H₀)
+    hubble_time_gyr = Hubble._hubble_time_gyr(H₀)
     return hubble_time_gyr * 2 / (3 * sqrt(ΩΛ)) * asinh(sqrt(ΩΛ / Ωₘ) * a^(3 / 2))
 end
 
@@ -25,7 +25,7 @@ end
 
 @testset "Milne age" begin
     c = LCDM(70.0, 0.0, 1.0)
-    hubble_time_gyr = BackgroundCosmology._hubble_time_gyr(70.0)
+    hubble_time_gyr = Hubble._hubble_time_gyr(70.0)
     for z in (0.0, 0.5, 5.0, 1000.0)
         @test age(c, z) ≈ hubble_time_gyr / (1 + z) rtol = 1.0e-13
     end
@@ -39,7 +39,7 @@ end
             inv(1 + z);
             rtol = 1.0e-13,
         )
-        hubble_time_gyr = BackgroundCosmology._hubble_time_gyr(H₀(c))
+        hubble_time_gyr = Hubble._hubble_time_gyr(H₀(c))
         @test age(c, z) ≈ hubble_time_gyr * reference rtol = 1.0e-10
     end
 end

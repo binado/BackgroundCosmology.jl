@@ -1,13 +1,13 @@
 # Compiling with Reactant
 
 ```@meta
-CurrentModule = BackgroundCosmology
+CurrentModule = Hubble
 ```
 
 The built-in fixed Gauss–Legendre path supports
 [Reactant.jl](https://github.com/EnzymeAD/Reactant.jl) compilation with traced cosmology
 parameters, scalar redshifts, and redshift arrays. Reactant is optional and is not a hard
-dependency of BackgroundCosmology.jl.
+dependency of Hubble.jl.
 
 ## Scalar compilation
 
@@ -15,7 +15,7 @@ Use `track_numbers = true` in `Reactant.to_rarray` to make scalar inputs—inclu
 inside a cosmology—vary at runtime. Plain Julia scalars are compiled as static constants.
 
 ```julia
-using Reactant, BackgroundCosmology
+using Reactant, Hubble
 
 c = Reactant.to_rarray(cosmology(); track_numbers = true)
 z = Reactant.to_rarray(0.5; track_numbers = true)
@@ -28,11 +28,11 @@ Compiled functions can be reused with any new inputs of matching types and array
 
 ## Grid-only solutions
 
-Loading Reactant activates `BackgroundCosmologyReactantExt`, allowing grid-only solutions
+Loading Reactant activates `HubbleReactantExt`, allowing grid-only solutions
 (`solve(c; grid = z)` with the default `interpolator = nothing`) to trace:
 
 ```julia
-using Reactant, BackgroundCosmology
+using Reactant, Hubble
 
 c = Reactant.to_rarray(cosmology(); track_numbers = true)
 # Validate the grid on the host before transferring it to Reactant.
@@ -54,7 +54,7 @@ results agree to floating-point rounding rather than bit for bit.
 ## Grid validation caveat
 
 While Reactant traces a `TracedRArray` grid, its element values are unavailable on the
-host, so `BackgroundCosmologyReactantExt` skips `_check_grid` for traced grids. You are
+host, so `HubbleReactantExt` skips `_check_grid` for traced grids. You are
 responsible for passing a nonempty, finite, nonnegative, strictly increasing grid; an
 invalid traced grid produces unspecified results. Host arrays and ranges are still
 validated normally.

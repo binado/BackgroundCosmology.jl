@@ -13,7 +13,7 @@ end
 
 # A module that loads nothing but this package can write a quantity `H₀`.
 module UsesReexport
-    using BackgroundCosmology
+    using Hubble
     const c = FlatLCDM(70.0us"km/s/Constants.Mpc", 0.3)
 end
 
@@ -64,7 +64,7 @@ const UNIT_MODELS = [
     end
 
     @testset "constructors" begin
-        si = 70.0 * 1000 / BackgroundCosmology.METERS_PER_MPC
+        si = 70.0 * 1000 / Hubble.METERS_PER_MPC
         for h in (70.0HUBBLE_UNITS, 70.0u"km/s/Constants.Mpc", si * u"s^-1", si * us"s^-1")
             for c in (
                     FlatLCDM(h, 0.3),
@@ -73,7 +73,7 @@ const UNIT_MODELS = [
                     LCDM(h, 0.3, 0.1),
                     WCDM(h, 0.3, 0.1, -0.9),
                     W0WaCDM(h, 0.3, 0.1, -0.9, 0.2),
-                    LCDM(h, 0.3, BackgroundCosmology.Curved(0.1)),
+                    LCDM(h, 0.3, Hubble.Curved(0.1)),
                     cosmology(; H₀ = h),
                     cosmology((; H₀ = h, Ωₘ = 0.3, extra = 1)),
                     cosmology(W0WaCDM, (; H₀ = h, Ωₘ = 0.3, Ωₖ = 0.1, w0 = -0.9, wa = 0.2)),

@@ -1,10 +1,10 @@
 # Quadrature and Automatic Differentiation
 
 ```@meta
-CurrentModule = BackgroundCosmology
+CurrentModule = Hubble
 ```
 
-Every integral in BackgroundCosmology.jl is solved as a one-dimensional
+Every integral in Hubble.jl is solved as a one-dimensional
 [Integrals.jl](https://github.com/SciML/Integrals.jl) problem,
 `solve(IntegralProblem(f, domain, p), alg)`.
 
@@ -31,7 +31,7 @@ To supply solver keywords such as tolerances, pass an `(algorithm, kwargs::Named
 tuple:
 
 ```@example quadrature
-using BackgroundCosmology
+using Hubble
 using Integrals
 
 c = FlatLCDM(67.0, 0.315)
@@ -83,7 +83,7 @@ through direct observables, grid solutions, and interpolated queries (provided t
 interpolator accepts dual numbers, as `CubicHermiteSpline` does):
 
 ```@example autodiff
-using BackgroundCosmology
+using Hubble
 using DataInterpolations: CubicHermiteSpline
 using ForwardDiff
 
