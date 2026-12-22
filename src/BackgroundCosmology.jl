@@ -4,6 +4,8 @@ using CommonSolve: CommonSolve, solve
 using FastGaussQuadrature: gausslegendre
 using Integrals: ChangeOfVariables, GaussLegendre, IntegralFunction, IntegralProblem
 using Integrals.SciMLBase: AbstractIntegralAlgorithm, FullSpecialize
+using PhysicalConstants.CODATA2022: SpeedOfLightInVacuum
+using Unitful: @u_str, ustrip
 
 export AbstractCosmology,
     LCDM,

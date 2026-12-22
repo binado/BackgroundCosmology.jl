@@ -1,5 +1,8 @@
-"""Speed of light in km/s. Equal to `LAL_C_SI / 1000` (exactly 299792458 m/s)."""
-const SPEED_OF_LIGHT_KM_S = 299792.458
+"""
+Speed of light in km/s, from the CODATA 2022 value in PhysicalConstants.jl (exactly
+299792458 m/s by the SI definition, the same as `LAL_C_SI`).
+"""
+const SPEED_OF_LIGHT_KM_S = ustrip(u"km/s", float(SpeedOfLightInVacuum))
 
 """
     METERS_PER_MPC
