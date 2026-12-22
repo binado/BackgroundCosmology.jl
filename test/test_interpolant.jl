@@ -49,8 +49,14 @@ function BackgroundCosmology.interpolant(r::Recorder, z, y, dydx)
 end
 
 const INTEGRAL_OBSERVABLES = (
-    comoving_radial_distance, comoving_transverse_distance, angular_diameter_distance,
-    luminosity_distance, distmod, comoving_volume, comoving_volume_element, age,
+    comoving_radial_distance,
+    comoving_transverse_distance,
+    angular_diameter_distance,
+    luminosity_distance,
+    distmod,
+    comoving_volume,
+    comoving_volume_element,
+    age,
     lookback_time,
 )
 const EXACT_OBSERVABLES = (E, hubble_parameter, w)
@@ -65,7 +71,10 @@ function thrown(f)
 end
 
 @testset "interpolant interface" begin
-    @test Base.get_extension(BackgroundCosmology, :BackgroundCosmologyDataInterpolationsExt) ===
+    @test Base.get_extension(
+        BackgroundCosmology,
+        :BackgroundCosmologyDataInterpolationsExt,
+    ) ===
         nothing
     c = FlatW0WaCDM(67.0, 0.315, -0.9, 0.2)
     grid = range(0.0, 3.0; length = 301)
@@ -79,7 +88,14 @@ end
             @test f(sol) == f(sol, sol.grid)
             @test all(isapprox.(f(sol), f.(c, grid); rtol = 1.0e-10, atol = 1.0e-13))
         end
-        for f in INTEGRAL_OBSERVABLES, z in (0.5, 0.0, collect(grid), [0.5], -1.0, [0.5, 9.0])
+        for f in INTEGRAL_OBSERVABLES, z in (
+                0.5,
+                0.0,
+                collect(grid),
+                [0.5],
+                -1.0,
+                [0.5, 9.0],
+            )
             @test_throws ArgumentError f(sol, z)
         end
         # The solution keeps the caller's grid, so passing that same array back selects the
@@ -129,8 +145,14 @@ end
         @test all(t -> length(t.z) == 2 && first(t.z) == 0, rec.tables)
 
         # A type stored in the solver keeps `interpolant` dispatch static.
-        @test BackgroundSolver(BackgroundCosmology._GRID_ALG, BackgroundCosmology._AGE_ALG, Float64).interpolator === Float64
-        @test typeof(BackgroundSolver(; interpolator = Float64)).parameters[3] == Core.Typeof(Float64)
+        @test BackgroundSolver(
+            BackgroundCosmology._GRID_ALG,
+            BackgroundCosmology._AGE_ALG,
+            Float64,
+        ).interpolator ===
+            Float64
+        @test typeof(BackgroundSolver(; interpolator = Float64)).parameters[3] ==
+            Core.Typeof(Float64)
 
         zq = [0.05, 0.35, 1.234, 2.9]
         for (method, rtol) in ((PlainLinear(), 2.0e-4), (PlainHermite(), 1.0e-8))
@@ -144,7 +166,8 @@ end
             θ = [67.0, 0.315, -0.9, 0.2]
             cached(p) = luminosity_distance(solve(FlatW0WaCDM(p...), alg; grid), 1.234)
             direct(p) = luminosity_distance(FlatW0WaCDM(p...), 1.234)
-            @test ForwardDiff.gradient(cached, θ) ≈ ForwardDiff.gradient(direct, θ) rtol = 10rtol
+            @test ForwardDiff.gradient(cached, θ) ≈
+                ForwardDiff.gradient(direct, θ) rtol = 10rtol
         end
         sol = solve(c, BackgroundSolver(; interpolator = PlainHermite()); grid)
         @test ForwardDiff.derivative(z -> comoving_volume(sol, z), 1.234) ≈

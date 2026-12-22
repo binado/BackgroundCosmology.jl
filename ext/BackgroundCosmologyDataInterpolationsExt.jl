@@ -6,8 +6,12 @@ module BackgroundCosmologyDataInterpolationsExt
 # extrapolation).
 
 import BackgroundCosmology as BC
-using DataInterpolations: CubicHermiteSpline, CubicSpline, LinearInterpolation,
-    PCHIPInterpolation, QuadraticSpline
+using DataInterpolations:
+    CubicHermiteSpline,
+    CubicSpline,
+    LinearInterpolation,
+    PCHIPInterpolation,
+    QuadraticSpline
 
 BC.interpolant(::Type{<:CubicHermiteSpline}, z, y, dydx) = CubicHermiteSpline(dydx, y, z)
 

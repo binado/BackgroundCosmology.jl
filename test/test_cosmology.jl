@@ -2,18 +2,28 @@ using QuadGK
 using Test
 using ForwardDiff
 using BackgroundCosmology
-using BackgroundCosmology: Curved, Flat, METERS_PER_MPC, hubble_constant_si,
-    _de_density_ratio, _sinhc, _volume_factor
+using BackgroundCosmology:
+    Curved,
+    Flat,
+    METERS_PER_MPC,
+    _de_density_ratio,
+    _sinhc,
+    _volume_factor,
+    hubble_constant_si
 
 const FLAT_MODELS = (
-    FlatLCDM(67.0, 0.315), FlatWCDM(67.0, 0.315, -0.9),
+    FlatLCDM(67.0, 0.315),
+    FlatWCDM(67.0, 0.315, -0.9),
     FlatW0WaCDM(67.0, 0.315, -0.9, 0.2),
 )
 # Open and closed, for every dark-energy model.
 const CURVED_MODELS = (
-    LCDM(67.0, 0.315, 0.1), LCDM(67.0, 0.315, -0.1),
-    WCDM(67.0, 0.315, 0.3, -0.9), WCDM(67.0, 0.315, -0.3, -0.9),
-    W0WaCDM(67.0, 0.315, 0.1, -0.9, 0.2), W0WaCDM(67.0, 0.315, -0.1, -0.9, 0.2),
+    LCDM(67.0, 0.315, 0.1),
+    LCDM(67.0, 0.315, -0.1),
+    WCDM(67.0, 0.315, 0.3, -0.9),
+    WCDM(67.0, 0.315, -0.3, -0.9),
+    W0WaCDM(67.0, 0.315, 0.1, -0.9, 0.2),
+    W0WaCDM(67.0, 0.315, -0.1, -0.9, 0.2),
 )
 const ALL_MODELS = (FLAT_MODELS..., CURVED_MODELS...)
 
@@ -108,8 +118,26 @@ end
     V(y) = y == 0 ? one(y) / 3 : (S(4y) - 1) / (2y)
     # Both sides of the series switches, at |y| = 1 for S and |y| = 1/4 for V.
     switches = (0.25, 1.0)
-    near = [s * x * f for x in switches for s in (-1, 1) for f in (1 - 1.0e-12, 1.0, 1 + 1.0e-12)]
-    for y in [near; -30.0; -5.0; -0.5; -1.0e-3; -1.0e-12; 0.0; 1.0e-12; 1.0e-3; 0.5; 5.0; 30.0]
+    near = [
+        s * x * f
+        for x in switches
+        for s in (-1, 1)
+        for f in (1 - 1.0e-12, 1.0, 1 + 1.0e-12)
+    ]
+    for y in [
+            near
+            -30.0
+            -5.0
+            -0.5
+            -1.0e-3
+            -1.0e-12
+            0.0
+            1.0e-12
+            1.0e-3
+            0.5
+            5.0
+            30.0
+        ]
         @test _sinhc(y) ≈ Float64(S(big(y))) rtol = 4.0e-15
         @test _volume_factor(y) ≈ Float64(V(big(y))) rtol = 4.0e-15
     end
@@ -128,7 +156,13 @@ end
 
 @testset "curved models at and around Ωₖ = 0" begin
     flat, zero_k = FlatLCDM(67.0, 0.315), LCDM(67.0, 0.315, 0.0)
-    for f in (E, comoving_transverse_distance, comoving_volume, comoving_volume_element, age)
+    for f in (
+            E,
+            comoving_transverse_distance,
+            comoving_volume,
+            comoving_volume_element,
+            age,
+        )
         @test f(zero_k, 1.5) ≈ f(flat, 1.5) rtol = 1.0e-14
     end
     for f in (comoving_transverse_distance, luminosity_distance, comoving_volume)
@@ -189,7 +223,8 @@ end
     @test_throws Exception LCDM(h_lcdm)
     @test cosmology((; h_k..., w0 = -0.9)) === WCDM(67.0, 0.315, 0.1, -0.9)
     @test WCDM((; h_k..., w0 = -0.9)) === WCDM(67.0, 0.315, 0.1, -0.9)
-    @test cosmology((; h_k..., w0 = -0.9, wa = 0.2)) === W0WaCDM(67.0, 0.315, 0.1, -0.9, 0.2)
+    @test cosmology((; h_k..., w0 = -0.9, wa = 0.2)) ===
+        W0WaCDM(67.0, 0.315, 0.1, -0.9, 0.2)
     @test W0WaCDM((; h_k..., w0 = -0.9, wa = 0.2)) === W0WaCDM(67.0, 0.315, 0.1, -0.9, 0.2)
 
     h_cpl = (; h_w0..., wa = 0.2)
@@ -219,7 +254,10 @@ end
         @test _de_density_ratio(w0cdm, z) ≈ exp(expected_w0) rtol = 1.0e-10
         # w0waCDM closed form vs quadgk integral
         expected_cpl, _ = quadgk(
-            zp -> 3 * (1 + w(w0wacdm, zp)) / (1 + zp), 0.0, z; rtol = 1.0e-10
+            zp -> 3 * (1 + w(w0wacdm, zp)) / (1 + zp),
+            0.0,
+            z;
+            rtol = 1.0e-10,
         )
         @test _de_density_ratio(w0wacdm, z) ≈ exp(expected_cpl) rtol = 1.0e-8
     end
@@ -268,7 +306,8 @@ end
     for c in ALL_MODELS
         for z in (0.1, 1.0, 2.5, 10.0, 20.0)
             reference, _ = quadgk(x -> inv(E(c, x)), 0.0, z; rtol = 1.0e-13)
-            @test comoving_radial_distance(c, z) ≈ hubble_distance(c) * reference rtol = 1.0e-12
+            @test comoving_radial_distance(c, z) ≈
+                hubble_distance(c) * reference rtol = 1.0e-12
         end
     end
 end
@@ -280,9 +319,11 @@ end
     for c in ALL_MODELS
         sol = solve(c; grid = z_grid)
         @test comoving_volume(sol) ≈ comoving_volume.(c, z_grid) rtol = 1.0e-12
-        @test comoving_radial_distance(sol) ≈ comoving_radial_distance.(c, z_grid) rtol = 1.0e-12
+        @test comoving_radial_distance(sol) ≈
+            comoving_radial_distance.(c, z_grid) rtol = 1.0e-12
         @test luminosity_distance(sol) ≈ luminosity_distance.(c, z_grid) rtol = 1.0e-12
-        @test comoving_volume_element(sol) ≈ comoving_volume_element.(c, z_grid) rtol = 1.0e-12
+        @test comoving_volume_element(sol) ≈
+            comoving_volume_element.(c, z_grid) rtol = 1.0e-12
     end
 
     # The grid need not start at zero: 0 is prepended internally. A shifted grid agrees to
@@ -337,7 +378,9 @@ end
 
 @testset "redshift derivatives at zero" begin
     for c in ALL_MODELS
-        @test ForwardDiff.derivative(z -> comoving_radial_distance(c, z), 0.0) ≈ hubble_distance(c)
-        @test ForwardDiff.derivative(z -> luminosity_distance(c, z), 0.0) ≈ hubble_distance(c)
+        @test ForwardDiff.derivative(z -> comoving_radial_distance(c, z), 0.0) ≈
+            hubble_distance(c)
+        @test ForwardDiff.derivative(z -> luminosity_distance(c, z), 0.0) ≈
+            hubble_distance(c)
     end
 end

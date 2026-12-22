@@ -1,6 +1,10 @@
 using BackgroundCosmology
-using DataInterpolations: CubicHermiteSpline, CubicSpline, LinearInterpolation,
-    PCHIPInterpolation, QuadraticSpline
+using DataInterpolations:
+    CubicHermiteSpline,
+    CubicSpline,
+    LinearInterpolation,
+    PCHIPInterpolation,
+    QuadraticSpline
 using FastGaussQuadrature: gausslegendre
 using ForwardDiff
 using Integrals
@@ -12,9 +16,18 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
     grid = range(0.0, 4.0; length = 401)
     queries = [3.137, 0.234, 1.75, 0.234]
     observables = (
-        E, hubble_parameter, w, comoving_radial_distance, comoving_transverse_distance,
-        angular_diameter_distance, luminosity_distance, distmod, comoving_volume,
-        comoving_volume_element, age, lookback_time,
+        E,
+        hubble_parameter,
+        w,
+        comoving_radial_distance,
+        comoving_transverse_distance,
+        angular_diameter_distance,
+        luminosity_distance,
+        distmod,
+        comoving_volume,
+        comoving_volume_element,
+        age,
+        lookback_time,
     )
     for c in COSMOLOGIES
         sol = @inferred solve(c, HERMITE; grid)
@@ -36,7 +49,11 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
     @testset "interpolated curved models" begin
         queries = [3.137, 0.234, 1.75]
         volumes = (comoving_volume, comoving_volume_element)
-        distances = (comoving_transverse_distance, angular_diameter_distance, luminosity_distance)
+        distances = (
+            comoving_transverse_distance,
+            angular_diameter_distance,
+            luminosity_distance,
+        )
         for c in CURVED_MODELS
             sol = @inferred solve(c, HERMITE; grid)
             @test Ωₖ(sol) == Ωₖ(c)
@@ -52,9 +69,13 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
     @testset "algorithm and domain" begin
         c = last(COSMOLOGIES)
         nodes = [0.1, 0.3, 1.0, 2.5]
-        alg = BackgroundSolver(; integrator = (QuadGKJL(), TIGHT), interpolator = LinearInterpolation)
+        alg = BackgroundSolver(;
+            integrator = (QuadGKJL(), TIGHT),
+            interpolator = LinearInterpolation,
+        )
         sol = solve(c, alg; grid = nodes)
-        @test comoving_radial_distance(sol) ≈ comoving_radial_distance.(c, nodes) rtol = 1.0e-12
+        @test comoving_radial_distance(sol) ≈
+            comoving_radial_distance.(c, nodes) rtol = 1.0e-12
         @test age(sol) ≈ age.(c, nodes) rtol = 1.0e-12
         for f in (comoving_radial_distance, lookback_time)
             @test f(sol, 0.05) ≈ f(sol, 0.1) / 2
@@ -63,16 +84,29 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
             @test_throws DomainError f(sol, 2.6)
         end
         @test luminosity_distance(sol, 0.2) ≈ 1.2 * comoving_radial_distance(sol, 0.2)
-        coarse = BackgroundSolver(; integrator = Integrals.GaussLegendre(gausslegendre(1)...))
+        coarse = BackgroundSolver(; integrator = Integrals.GaussLegendre(gausslegendre(
+            1,
+        )...))
         @test comoving_radial_distance(solve(c, coarse; grid = nodes)) ≈
-            hubble_distance(c) .* cumsum(
-            _integrate.(inv_E, [0.0; nodes[1:(end - 1)]], nodes, Ref(c), Ref(coarse.integrator))
-        )
+            hubble_distance(c) .*
+                cumsum(
+                    _integrate.(
+                        inv_E,
+                        [0.0; nodes[1:(end - 1)]],
+                        nodes,
+                        Ref(c),
+                        Ref(coarse.integrator),
+                    ),
+                )
         # The age today uses `alg.age_integrator`, not `alg.integrator`, so even a one-node
         # integrator leaves it exact; only the lookback integral changes.
         coarse_sol = solve(
-            c, BackgroundSolver(; integrator = coarse.integrator, interpolator = CubicHermiteSpline);
-            grid = nodes
+            c,
+            BackgroundSolver(;
+                integrator = coarse.integrator,
+                interpolator = CubicHermiteSpline,
+            );
+            grid = nodes,
         )
         @test coarse_sol.age_today == age(c)
         @test age(coarse_sol, 0.0) == age(c)
@@ -92,14 +126,21 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         c = last(COSMOLOGIES)
         nodes = [0.0, 0.5, 1.0, 2.0]
         distances = (
-            comoving_radial_distance, comoving_transverse_distance, angular_diameter_distance,
-            luminosity_distance, distmod, comoving_volume, comoving_volume_element,
+            comoving_radial_distance,
+            comoving_transverse_distance,
+            angular_diameter_distance,
+            luminosity_distance,
+            distmod,
+            comoving_volume,
+            comoving_volume_element,
         )
         times = (lookback_time, age)
         for interpolator in (nothing, CubicHermiteSpline)
             full = solve(c, BackgroundSolver(; interpolator); grid = nodes)
-            for (flag, kept, skipped) in
-                ((:lookback, distances, times), (:distance, times, distances))
+            for (flag, kept, skipped) in (
+                    (:lookback, distances, times),
+                    (:distance, times, distances),
+                )
                 alg = BackgroundSolver(; interpolator, (flag => false,)...)
                 sol = solve(c, alg; grid = nodes)
                 for f in kept
@@ -139,7 +180,8 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         g = [0.0, 0.5, 1.0]
         sol = solve(c, HERMITE; grid = g)
         @test sol.grid === g
-        @test comoving_radial_distance(sol, 0.5) ≈ comoving_radial_distance(c, 0.5) rtol = 1.0e-8
+        @test comoving_radial_distance(sol, 0.5) ≈
+            comoving_radial_distance(c, 0.5) rtol = 1.0e-8
     end
 
     @testset "queries and edge cases" begin
@@ -176,14 +218,18 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
 
     @testset "returned arrays never alias the solution" begin
         c = last(COSMOLOGIES)
-        for sol in (solve(c; grid = [0.2, 0.5, 1.0]), solve(c, HERMITE; grid = [0.2, 0.5, 1.0]))
+        for sol in (
+                solve(c; grid = [0.2, 0.5, 1.0]),
+                solve(c, HERMITE; grid = [0.2, 0.5, 1.0]),
+            )
             for f in observables
                 expected = copy(f(sol))
                 f(sol) .= -1
                 f(sol, sol.grid) .= -1
                 @test f(sol) == expected
             end
-            @test sol.distance_integral == solve(c; grid = [0.2, 0.5, 1.0]).distance_integral
+            @test sol.distance_integral ==
+                solve(c; grid = [0.2, 0.5, 1.0]).distance_integral
         end
     end
 
@@ -195,29 +241,44 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         θ = [67.0, 0.315, -0.9, 0.2]
         direct(p) = luminosity_distance(FlatW0WaCDM(p...), 1.234)
         for (T, rtol) in (
-                (CubicHermiteSpline, 1.0e-7), (PCHIPInterpolation, 1.0e-3), (CubicSpline, 1.0e-3),
-                (QuadraticSpline, 1.0e-3), (LinearInterpolation, 2.0e-3),
+                (CubicHermiteSpline, 1.0e-7),
+                (PCHIPInterpolation, 1.0e-3),
+                (CubicSpline, 1.0e-3),
+                (QuadraticSpline, 1.0e-3),
+                (LinearInterpolation, 2.0e-3),
             )
             alg = BackgroundSolver(; interpolator = T)
             @test alg.interpolator === T
             # A positive first node: the origin is prepended for every type.
             sol = @inferred solve(c, alg; grid = fine)
-            @test sol.distance_interpolant isa (T === PCHIPInterpolation ? CubicHermiteSpline : T)
+            @test sol.distance_interpolant isa
+                (T === PCHIPInterpolation ? CubicHermiteSpline : T)
             @test comoving_radial_distance(sol, zq) ≈ exact rtol = rtol
             @test comoving_radial_distance(sol, 0.0) == 0
             @test lookback_time(sol, 0.0) == 0
             @test_throws DomainError comoving_radial_distance(sol, 3.01)
-            cached(p) = luminosity_distance(solve(FlatW0WaCDM(p...), alg; grid = fine), 1.234)
-            @test ForwardDiff.gradient(cached, θ) ≈ ForwardDiff.gradient(direct, θ) rtol = 10rtol
+            cached(p) = luminosity_distance(
+                solve(FlatW0WaCDM(p...), alg; grid = fine),
+                1.234,
+            )
+            @test ForwardDiff.gradient(cached, θ) ≈
+                ForwardDiff.gradient(direct, θ) rtol = 10rtol
         end
         # The gap [0, 0.3] is bridged with the exact slope only by the Hermite spline.
         sol = solve(c, HERMITE; grid = fine)
-        @test comoving_radial_distance(sol, 0.1) ≈ comoving_radial_distance(c, 0.1) rtol = 1.0e-3
+        @test comoving_radial_distance(sol, 0.1) ≈
+            comoving_radial_distance(c, 0.1) rtol = 1.0e-3
         # PCHIP and cubic splines need three nodes, counting the prepended origin.
         @test_throws ArgumentError solve(
-            c, BackgroundSolver(; interpolator = CubicSpline); grid = [0.0, 1.0]
+            c,
+            BackgroundSolver(; interpolator = CubicSpline);
+            grid = [0.0, 1.0],
         )
-        @test solve(c, BackgroundSolver(; interpolator = CubicSpline); grid = [0.5, 1.0]) isa
+        @test solve(
+            c,
+            BackgroundSolver(; interpolator = CubicSpline);
+            grid = [0.5, 1.0],
+        ) isa
             CosmologySolution
     end
 
@@ -228,13 +289,15 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         for f in (luminosity_distance, comoving_volume, distmod, age, lookback_time)
             direct(p) = f(FlatW0WaCDM(p...), 1.234)
             cached(p) = f(solve(FlatW0WaCDM(p...), HERMITE; grid), 1.234)
-            @test ForwardDiff.gradient(cached, θ) ≈ ForwardDiff.gradient(direct, θ) rtol = 1.0e-8
+            @test ForwardDiff.gradient(cached, θ) ≈
+                ForwardDiff.gradient(direct, θ) rtol = 1.0e-8
             @test ForwardDiff.derivative(z -> f(sol, z), 1.234) ≈
                 ForwardDiff.derivative(z -> f(c, z), 1.234) rtol = 1.0e-6
         end
         # The grid-only path differentiates through the parameters too.
         native(p) = sum(luminosity_distance(solve(FlatW0WaCDM(p...); grid)))
         direct_sum(p) = sum(luminosity_distance.(FlatW0WaCDM(p...), grid))
-        @test ForwardDiff.gradient(native, θ) ≈ ForwardDiff.gradient(direct_sum, θ) rtol = 1.0e-10
+        @test ForwardDiff.gradient(native, θ) ≈
+            ForwardDiff.gradient(direct_sum, θ) rtol = 1.0e-10
     end
 end

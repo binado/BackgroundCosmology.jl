@@ -33,7 +33,12 @@ end
 
 @testset "curved ages against adaptive QuadGK" begin
     for c in CURVED_MODELS, z in (0.0, 1.0, 20.0)
-        reference, _ = quadgk(a -> inv(a * E(c, inv(a) - 1)), 0.0, inv(1 + z); rtol = 1.0e-13)
+        reference, _ = quadgk(
+            a -> inv(a * E(c, inv(a) - 1)),
+            0.0,
+            inv(1 + z);
+            rtol = 1.0e-13,
+        )
         hubble_time_gyr = BackgroundCosmology._hubble_time_gyr(H₀(c))
         @test age(c, z) ≈ hubble_time_gyr * reference rtol = 1.0e-10
     end

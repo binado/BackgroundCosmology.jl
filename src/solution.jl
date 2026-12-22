@@ -39,16 +39,14 @@ BackgroundCosmology.interpolant(::Linear, z, y, dydx) = LinearTable(z, y)
 ```
 """
 function interpolant(method, z, y, dydx)
-    throw(
-        ArgumentError(
-            "no `BackgroundCosmology.interpolant` method for interpolator $(repr(method)). " *
-                "Load DataInterpolations.jl (`using DataInterpolations`) and pass one of its " *
-                "types, e.g. `BackgroundSolver(interpolator = CubicHermiteSpline)` " *
-                "(also PCHIPInterpolation, CubicSpline, QuadraticSpline, LinearInterpolation), " *
-                "or add a method `BackgroundCosmology.interpolant(::MyMethod, z, y, dydx)` " *
-                "that returns a callable `itp(z)`."
-        )
-    )
+    throw(ArgumentError(
+        "no `BackgroundCosmology.interpolant` method for interpolator $(repr(method)). " *
+            "Load DataInterpolations.jl (`using DataInterpolations`) and pass one of its " *
+            "types, e.g. `BackgroundSolver(interpolator = CubicHermiteSpline)` " *
+            "(also PCHIPInterpolation, CubicSpline, QuadraticSpline, LinearInterpolation), " *
+            "or add a method `BackgroundCosmology.interpolant(::MyMethod, z, y, dydx)` " *
+            "that returns a callable `itp(z)`.",
+    ))
 end
 
 """
@@ -90,20 +88,32 @@ struct BackgroundSolver{I, A, P, D, L}
     # rather than `UnionAll`, so `interpolant` dispatch stays static.
     # `distance` and `lookback` are type parameters so that `solve` stays type stable.
     function BackgroundSolver(
-            integrator, age_integrator, interpolator,
-            ::Val{D} = Val(true), ::Val{L} = Val(true)
-        ) where {D, L}
-        I, A, P = Core.Typeof(integrator), Core.Typeof(age_integrator), Core.Typeof(interpolator)
+        integrator,
+        age_integrator,
+        interpolator,
+        ::Val{D} = Val(true),
+        ::Val{L} = Val(true),
+    ) where {D, L}
+        I, A, P = Core.Typeof(integrator),
+            Core.Typeof(age_integrator),
+            Core.Typeof(interpolator)
         return new{I, A, P, D, L}(integrator, age_integrator, interpolator)
     end
 end
 
 function BackgroundSolver(;
-        integrator = _GRID_ALG, age_integrator = _AGE_ALG, interpolator = nothing,
-        distance::Bool = true, lookback::Bool = true
-    )
+    integrator = _GRID_ALG,
+    age_integrator = _AGE_ALG,
+    interpolator = nothing,
+    distance::Bool = true,
+    lookback::Bool = true,
+)
     return BackgroundSolver(
-        integrator, age_integrator, interpolator, Val(distance), Val(lookback)
+        integrator,
+        age_integrator,
+        interpolator,
+        Val(distance),
+        Val(lookback),
     )
 end
 
@@ -150,22 +160,45 @@ internally. An `interpolator` without an [`interpolant`](@ref) method throws an
 `ArgumentError` here.
 """
 function CommonSolve.solve(
-        c::AbstractCosmology, alg::BackgroundSolver{I, A, P, D, L} = BackgroundSolver();
-        grid::AbstractVector{<:Number}
-    ) where {I, A, P, D, L}
+    c::AbstractCosmology,
+    alg::BackgroundSolver{I, A, P, D, L} = BackgroundSolver();
+    grid::AbstractVector{<:Number},
+) where {I, A, P, D, L}
     _check_grid(grid)
     lo = _interval_starts(grid)
     distance_integral = _optional_integral(
-        Val(D), _distance_integrand, lo, grid, c, alg.integrator
+        Val(D),
+        _distance_integrand,
+        lo,
+        grid,
+        c,
+        alg.integrator,
     )
     lookback_integral = _optional_integral(
-        Val(L), _lookback_integrand, lo, grid, c, alg.integrator
+        Val(L),
+        _lookback_integrand,
+        lo,
+        grid,
+        c,
+        alg.integrator,
     )
     inv_E = inv.(E.(c, grid))
     distance_itp = _tabulate(alg.interpolator, grid, distance_integral, inv_E)
-    lookback_itp = _tabulate(alg.interpolator, grid, lookback_integral, inv_E ./ (1 .+ grid))
+    lookback_itp = _tabulate(
+        alg.interpolator,
+        grid,
+        lookback_integral,
+        inv_E ./ (1 .+ grid),
+    )
     return CosmologySolution(
-        c, grid, distance_integral, lookback_integral, _age(c, 0, alg.age_integrator), inv_E, distance_itp, lookback_itp
+        c,
+        grid,
+        distance_integral,
+        lookback_integral,
+        _age(c, 0, alg.age_integrator),
+        inv_E,
+        distance_itp,
+        lookback_itp,
     )
 end
 
@@ -182,12 +215,12 @@ function _check_grid(grid)
     for (i, z) in enumerate(grid)
         isfinite(z) || throw(ArgumentError("redshift grid[$i] = $z is not finite"))
         z >= 0 || throw(ArgumentError("redshift grid[$i] = $z is negative"))
-        i > 1 && !(z > grid[i - 1]) && throw(
-            ArgumentError(
+        i > 1 &&
+            !(z > grid[i - 1]) &&
+            throw(ArgumentError(
                 "redshift grid must be strictly increasing, but grid[$(i - 1)] = " *
-                    "$(grid[i - 1]) and grid[$i] = $z"
-            )
-        )
+                    "$(grid[i - 1]) and grid[$i] = $z",
+            ))
     end
     return grid
 end
@@ -224,22 +257,18 @@ end
 
 _require_integral(values, name) = values
 function _require_integral(::Nothing, name)
-    throw(
-        ArgumentError(
-            "this solution has no $name integral: solve with `BackgroundSolver($name = true)`"
-        )
-    )
+    throw(ArgumentError(
+        "this solution has no $name integral: solve with `BackgroundSolver($name = true)`",
+    ))
 end
 
 _require_interpolant(itp) = itp
 function _require_interpolant(::Nothing)
-    throw(
-        ArgumentError(
-            "this solution is grid-only: call observables without a redshift or with " *
-                "`sol.grid`. To query other redshifts, solve with an interpolator, e.g. " *
-                "`using DataInterpolations; BackgroundSolver(interpolator = CubicHermiteSpline)`."
-        )
-    )
+    throw(ArgumentError(
+        "this solution is grid-only: call observables without a redshift or with " *
+            "`sol.grid`. To query other redshifts, solve with an interpolator, e.g. " *
+            "`using DataInterpolations; BackgroundSolver(interpolator = CubicHermiteSpline)`.",
+    ))
 end
 
 function _sample(sol, itp, values, z::Number)
@@ -295,7 +324,7 @@ end
 _inv_E(sol, z) = z === sol.grid ? sol.inv_E : inv.(E(sol, z))
 
 function comoving_volume_element(sol::CosmologySolution, z = sol.grid)
-    return hubble_distance(sol) .* comoving_transverse_distance(sol, z) .^ 2 .* _inv_E(sol, z)
+    return hubble_distance(sol) .* comoving_transverse_distance(sol, z).^2 .* _inv_E(sol, z)
 end
 
 function lookback_time(sol::CosmologySolution, z = sol.grid)

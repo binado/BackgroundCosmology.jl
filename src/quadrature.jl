@@ -34,18 +34,22 @@ function _integrate(f::F, lo, hi, p, alg::AbstractIntegralAlgorithm; kwargs...) 
 end
 
 # Tolerances, e.g. `(QuadGKJL(), (; reltol = 1.0e-12))`.
-function _integrate(f, lo, hi, p, (alg, kwargs)::Tuple{AbstractIntegralAlgorithm, NamedTuple})
+function _integrate(
+    f,
+    lo,
+    hi,
+    p,
+    (alg, kwargs)::Tuple{AbstractIntegralAlgorithm, NamedTuple},
+)
     return _integrate(f, lo, hi, p, alg; kwargs...)
 end
 
 function _integrate(f, lo, hi, p, alg)
-    throw(
-        ArgumentError(
-            "`alg` must be an Integrals.jl algorithm (a `SciMLBase.AbstractIntegralAlgorithm` " *
-                "such as `Integrals.GaussLegendre(; n = 40)` or `QuadGKJL()`) or an " *
-                "`(algorithm, kwargs::NamedTuple)` tuple, got $(typeof(alg))"
-        )
-    )
+    throw(ArgumentError(
+        "`alg` must be an Integrals.jl algorithm (a `SciMLBase.AbstractIntegralAlgorithm` " *
+            "such as `Integrals.GaussLegendre(; n = 40)` or `QuadGKJL()`) or an " *
+            "`(algorithm, kwargs::NamedTuple)` tuple, got $(typeof(alg))",
+    ))
 end
 
 _interval_starts(grid) = vcat(zero.(grid[1:1]), grid[1:(end - 1)])

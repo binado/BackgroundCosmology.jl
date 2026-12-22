@@ -1,20 +1,18 @@
-# Format with Runic (https://github.com/fredrikekre/Runic.jl), installed in the shared
-# `@runic` environment so it never touches the package's own dependencies.
-
-default:
-    @just --list
-
-# One-time: install Runic into the shared @runic environment.
-install-runic:
-    julia --startup-file=no --project=@runic -e 'using Pkg; Pkg.add("Runic")'
-
-# Format every Julia file in place.
+# Format everything in place with Fatou (CI enforces it).
 fmt:
-    julia --startup-file=no --project=@runic -m Runic --inplace .
+    fatou format .
 
-# Fail if any file is not formatted (what CI runs).
+# Fail if any file is not Fatou-formatted (what CI runs).
 fmt-check:
-    julia --startup-file=no --project=@runic -m Runic --check .
+    fatou format --check .
+
+# Lint every Julia file with Fatou.
+lint:
+    fatou lint .
+
+# Apply safe Fatou lint fixes in place (run `just fmt` afterward).
+lint-fix:
+    fatou lint --fix .
 
 # Run the test suite on Julia 1.12 (the supported version).
 test:

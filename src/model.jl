@@ -55,7 +55,8 @@ end
 wCDM cosmology with curvature `Ωₖ` and constant dark-energy equation of state `w0`.
 [`FlatWCDM`](@ref) is the flat case.
 """
-struct WCDM{K <: AbstractCurvature, TH₀ <: Number, TΩₘ <: Number, Tw0 <: Number} <: AbstractCosmology{K}
+struct WCDM{K <: AbstractCurvature, TH₀ <: Number, TΩₘ <: Number, Tw0 <: Number} <:
+    AbstractCosmology{K}
     H₀::TH₀
     Ωₘ::TΩₘ
     curvature::K
@@ -68,7 +69,13 @@ end
 w0waCDM (CPL) cosmology with curvature `Ωₖ`: `w(z) = w0 + wa·z/(1+z)`.
 [`FlatW0WaCDM`](@ref) is the flat case.
 """
-struct W0WaCDM{K <: AbstractCurvature, TH₀ <: Number, TΩₘ <: Number, Tw0 <: Number, Twa <: Number} <:
+struct W0WaCDM{
+    K <: AbstractCurvature,
+    TH₀ <: Number,
+    TΩₘ <: Number,
+    Tw0 <: Number,
+    Twa <: Number,
+} <:
     AbstractCosmology{K}
     H₀::TH₀
     Ωₘ::TΩₘ

@@ -1,6 +1,7 @@
 # BackgroundCosmology.jl
 
 [![CI](https://github.com/binado/BackgroundCosmology.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/binado/BackgroundCosmology.jl/actions/workflows/CI.yml)
+[![code style: fatou](https://img.shields.io/badge/code_style-fatou-black)](https://github.com/jolars/fatou)
 
 FLRW background cosmology for gravitational-wave population work, with a
 [Cosmology.jl](https://github.com/JuliaAstro/Cosmology.jl)-style API and plain numbers
@@ -71,8 +72,7 @@ and Reactant compilation.
 ## Development
 
 ```sh
-just install-runic   # once
-just fmt             # format with Runic
+just fmt             # format with Fatou
 just test            # Pkg.test() on Julia 1.12
 just test-reactant   # opt-in Reactant CPU tests (separate environment)
 ```

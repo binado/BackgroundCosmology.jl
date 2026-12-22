@@ -28,4 +28,6 @@ end
 
 # 1 / H₀ in Gyr for H₀ in km/s/Mpc.
 # Deliberately no `Float64` conversion, so ForwardDiff duals in `H₀` propagate.
-_hubble_time_gyr(H₀_km_s_mpc::Number) = METERS_PER_MPC / (1000 * H₀_km_s_mpc) / SECONDS_PER_GYR
+_hubble_time_gyr(H₀_km_s_mpc::Number) = METERS_PER_MPC /
+    (1000 * H₀_km_s_mpc) /
+    SECONDS_PER_GYR

@@ -46,7 +46,7 @@ BackgroundCosmology.jl: FLRW background cosmology (ΛCDM, wCDM, w0waCDM; flat or
 - `comoving_volume_element` is per steradian; the all-sky `dV_c/dz` is `4π` times it.
 - `cosmology(::Type, ::NamedTuple)` / `cosmology(::NamedTuple)` build from sampler
   hyperparameters and ignore extra keys; keep them.
-- Format with Runic (`just install-runic` once, then `just fmt`; CI runs `just fmt-check`).
+- Format with Fatou (`just fmt`; CI runs `just fmt-check`).
 - Test with `just test` (Julia 1.12; includes Aqua, and JET where available).
 - Conventional Commits. Do not add dependencies on GWDistributions or any `GWBackground*`
   package, not even in the test target.
