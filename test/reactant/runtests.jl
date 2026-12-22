@@ -15,9 +15,17 @@ const MODELS = (
     (W0WaCDM, (H₀ = 67.0, Ωₘ = 0.315, Ωₖ = -0.1, w0 = -0.9, wa = 0.2)),
 )
 const QUANTITIES = (
-    E, hubble_parameter, comoving_radial_distance, comoving_transverse_distance,
-    angular_diameter_distance, luminosity_distance, distmod, comoving_volume,
-    comoving_volume_element, age, lookback_time,
+    E,
+    hubble_parameter,
+    comoving_radial_distance,
+    comoving_transverse_distance,
+    angular_diameter_distance,
+    luminosity_distance,
+    distmod,
+    comoving_volume,
+    comoving_volume_element,
+    age,
+    lookback_time,
 )
 
 scalar_quantities(c, z) = map(f -> f(c, z), QUANTITIES)
@@ -40,8 +48,10 @@ end
 function constructor_values(C, h, z)
     extra = (; h..., ignored = 1.0)
     return (
-        E(cosmology(; h...), z), E(cosmology(h), z),
-        E(cosmology(C, extra), z), E(C(extra), z),
+        E(cosmology(; h...), z),
+        E(cosmology(h), z),
+        E(cosmology(C, extra), z),
+        E(C(extra), z),
     )
 end
 
@@ -87,7 +97,8 @@ end
             test_scalars(dynamic_z(changed_ra, z_ra), scalar_quantities(changed_c, 0.5))
             test_scalars(static_z(changed_ra, 0.5), scalar_quantities(changed_c, 0.5))
             test_scalars(
-                constructors(C, changed_h_ra, z_ra), constructor_values(C, changed_h, 0.5)
+                constructors(C, changed_h_ra, z_ra),
+                constructor_values(C, changed_h, 0.5),
             )
         end
     end
@@ -96,7 +107,12 @@ end
         for (_, h) in MODELS
             c = cosmology(h)
             c_ra = Reactant.to_rarray(c; track_numbers = true)
-            for z in ([0.0], [2.0], collect(range(0.0, 20.0; length = 1025)), [0.1, 0.2, 0.5])
+            for z in (
+                    [0.0],
+                    [2.0],
+                    collect(range(0.0, 20.0; length = 1025)),
+                    [0.1, 0.2, 0.5],
+                )
                 z_ra = Reactant.to_rarray(z)
                 compiled = @compile grid_quantities(c_ra, z_ra)
                 test_grid(compiled(c_ra, z_ra), grid_quantities(c, z))
@@ -105,7 +121,7 @@ end
                 changed_ra = Reactant.to_rarray(changed_c; track_numbers = true)
                 test_grid(
                     compiled(changed_ra, Reactant.to_rarray(changed_z)),
-                    grid_quantities(changed_c, changed_z)
+                    grid_quantities(changed_c, changed_z),
                 )
             end
             # A regular host grid remains accepted with traced cosmology parameters.

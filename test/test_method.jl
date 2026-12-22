@@ -5,7 +5,9 @@ using Integrals
 using Test
 
 const COSMOLOGIES = (
-    FlatLCDM(67.0, 0.315), FlatWCDM(67.0, 0.315, -0.9), FlatW0WaCDM(67.0, 0.315, -0.9, 0.2),
+    FlatLCDM(67.0, 0.315),
+    FlatWCDM(67.0, 0.315, -0.9),
+    FlatW0WaCDM(67.0, 0.315, -0.9, 0.2),
 )
 const TIGHT = (; reltol = 1.0e-13, abstol = 0.0)
 
@@ -20,13 +22,26 @@ inv_E(z, c) = inv(E(c, z))
 @testset "_integrate" begin
     gl(n) = Integrals.GaussLegendre(; n)
     @test _integrate(expf, 0.0, 1.0, nothing, gl(10)) ≈ exp(1) - 1 rtol = 1.0e-14
-    @test _integrate(expf, 0.0, 1.0, nothing, (QuadGKJL(), TIGHT)) ≈ exp(1) - 1 rtol = 1.0e-13
+    @test _integrate(expf, 0.0, 1.0, nothing, (QuadGKJL(), TIGHT)) ≈
+        exp(1) - 1 rtol = 1.0e-13
     # f's output type is kept, so dual-valued integrands work.
     @test _integrate(dualf, 0.0, 1.0, nothing, gl(3)) isa ForwardDiff.Dual
     # Composite rules and a precomputed-node constructor go through the same path.
-    @test _integrate(expf, 0.0, 1.0, nothing, Integrals.GaussLegendre(; n = 5, subintervals = 4)) ≈
+    @test _integrate(
+        expf,
+        0.0,
+        1.0,
+        nothing,
+        Integrals.GaussLegendre(; n = 5, subintervals = 4),
+    ) ≈
         exp(1) - 1 rtol = 1.0e-14
-    @test _integrate(expf, 0.0, 1.0, nothing, Integrals.GaussLegendre(gausslegendre(10)...)) ==
+    @test _integrate(
+        expf,
+        0.0,
+        1.0,
+        nothing,
+        Integrals.GaussLegendre(gausslegendre(10)...),
+    ) ==
         _integrate(expf, 0.0, 1.0, nothing, gl(10))
     @test_throws ArgumentError _integrate(idf, 0.0, 1.0, nothing, :foo)
     err = try
@@ -66,7 +81,8 @@ end
             d0 rtol = 1.0e-12
     end
     for c in COSMOLOGIES, z in (0.5, 2.0, 1000.0)
-        @test BackgroundCosmology._age(c, z, Integrals.GaussLegendre(; n = 100)) ≈ age(c, z) rtol = 1.0e-12
+        @test BackgroundCosmology._age(c, z, Integrals.GaussLegendre(; n = 100)) ≈
+            age(c, z) rtol = 1.0e-12
         @test BackgroundCosmology._age(c, z, (QuadGKJL(), TIGHT)) ≈ age(c, z) rtol = 1.0e-11
     end
     c = COSMOLOGIES[3]
@@ -79,10 +95,13 @@ end
 
 @testset "solver integrator is used on each interval" begin
     c = COSMOLOGIES[2]
-    m = Integrals.GaussLegendre(; n = 2) # deliberately crude, so the default can't pass by accident
+    m = Integrals.GaussLegendre(;
+        n = 2,
+    ) # deliberately crude, so the default can't pass by accident
     z = [0.2, 1.0, 2.0]
     d_c = comoving_radial_distance(solve(c, BackgroundSolver(; integrator = m); grid = z))
-    @test d_c[1] ≈ hubble_distance(c) * _integrate(inv_E, 0.0, first(z), c, m) rtol = 1.0e-14
+    @test d_c[1] ≈
+        hubble_distance(c) * _integrate(inv_E, 0.0, first(z), c, m) rtol = 1.0e-14
     @test d_c != comoving_radial_distance(solve(c; grid = z))
 end
 
@@ -94,10 +113,17 @@ end
         return solve(build(θ), solver; grid = [0.5, 1.3])
     end
     quantities = (
-        (sol -> last(comoving_radial_distance(sol)), θ -> comoving_radial_distance(build(θ), 1.3)),
+        (
+            sol -> last(comoving_radial_distance(sol)),
+            θ -> comoving_radial_distance(build(θ), 1.3),
+        ),
         (sol -> first(age(sol)), θ -> age(build(θ), 0.5)),
     )
-    algs = (Integrals.GaussLegendre(; n = 80), (QuadGKJL(), TIGHT), Integrals.GaussLegendre(; n = 60))
+    algs = (
+        Integrals.GaussLegendre(; n = 80),
+        (QuadGKJL(), TIGHT),
+        Integrals.GaussLegendre(; n = 60),
+    )
     for (q, plain) in quantities
         g0 = ForwardDiff.gradient(plain, θ0)
         for alg in algs
@@ -140,7 +166,8 @@ end
 # Only the SciML problem/solution wrappers allocate (160 bytes per call), not the quadrature.
 @testset "default path allocates a small constant" begin
     c = COSMOLOGIES[3]
-    comoving_radial_distance(c, 1.3); age(c, 0.5)
+    comoving_radial_distance(c, 1.3)
+    age(c, 0.5)
     @test (@allocated comoving_radial_distance(c, 1.3)) < 512
     @test (@allocated age(c, 0.5)) < 512
 end

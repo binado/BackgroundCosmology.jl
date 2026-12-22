@@ -5,7 +5,7 @@ using BackgroundCosmology
     include("test_cosmology.jl")
     include("test_time.jl")
     include("test_method.jl")
-    include("test_interpolant.jl")  # before anything loads DataInterpolations
+    include("test_interpolant.jl") # before anything loads DataInterpolations
     include("test_solution.jl")
     include("test_quality.jl")
 end
