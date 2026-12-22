@@ -1,6 +1,6 @@
 name = "Hubble"
 uuid = "2d447719-857e-46c1-9a42-11db63d1a3c6"
-version = "0.5.0"
+version = "0.6.0"
 authors = ["binado <bernardopveronese@gmail.com>"]
 
 [deps]
