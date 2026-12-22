@@ -88,14 +88,12 @@ end
         @test redshift_at_lookback_time(c, Inf) == Inf
         @test_throws DomainError redshift_at_lookback_time(c, -0.1)
         @test_throws DomainError redshift_at_lookback_time(c, NaN)
-        for z in (0.001, 0.5, 3.0, 20.0, 1000.0)
+        for z in (0.001, 0.5, 1.5, 3.0, 20.0, 1000.0)
             t = lookback_time(c, z)
             @test redshift_at_lookback_time(c, t) ≈ z rtol = 1.0e-8
+            @test ForwardDiff.derivative(t -> redshift_at_lookback_time(c, t), t) ≈
+                (1 + z) * E(c, z) / hubble_time(c) rtol = 1.0e-9
         end
-        z = 1.5
-        t = lookback_time(c, z)
-        @test ForwardDiff.derivative(t -> redshift_at_lookback_time(c, t), t) ≈
-            (1 + z) * E(c, z) / hubble_time(c) rtol = 1.0e-9
     end
 
     for build in (

@@ -1,5 +1,6 @@
 module Hubble
 
+using BracketingNonlinearSolve: ITP
 using CommonSolve: CommonSolve, solve
 using DynamicQuantities:
     @u_str,
@@ -14,7 +15,11 @@ using DynamicQuantities:
 import DynamicQuantities: ustrip
 using FastGaussQuadrature: gausslegendre
 using Integrals: ChangeOfVariables, GaussLegendre, IntegralFunction, IntegralProblem
-using Integrals.SciMLBase: AbstractIntegralAlgorithm, FullSpecialize
+using Integrals.SciMLBase:
+    AbstractIntegralAlgorithm,
+    FullSpecialize,
+    IntervalNonlinearProblem,
+    successful_retcode
 
 export AbstractCosmology,
     LCDM,

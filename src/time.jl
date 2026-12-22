@@ -47,7 +47,7 @@ units of the cosmology. Zero maps to zero, and times at or beyond
 
 For a cosmology with a Big Bang, the inverse is unique. Flat ΛCDM with
 positive matter and cosmological-constant densities uses the analytic
-inverse; other models use safeguarded Newton iterations in
+inverse; other models use the ITP bracketing method in
 `(1+z)^(-3/2)`. The scalar interior solution supports ForwardDiff.
 """
 function redshift_at_lookback_time(c::AbstractCosmology, t::Number)
@@ -68,37 +68,31 @@ function _redshift_from_age(c::FlatLCDM, target, age0)
         w = sqrt(om) / root * sinh(3 * root * target / (2 * hubble_time(c)))
         return _redshift_from_scale(w)
     end
-    return _inverse_age_newton(c, target, age0)
+    return _inverse_age_itp(c, target, age0)
 end
 
-_redshift_from_age(c::AbstractCosmology, target, age0) = _inverse_age_newton(
-    c,
-    target,
-    age0,
-)
+_redshift_from_age(c::AbstractCosmology, target, age0) = _inverse_age_itp(c, target, age0)
 
 _redshift_from_scale(w) = inv(cbrt(w)^2) - 1
 
-function _inverse_age_newton(c, target, age0)
-    tH = hubble_time(c)
-    lo, hi = zero(target), one(target)
-    w = target / age0
-    for _ in 1:64
-        z = _redshift_from_scale(w)
-        residual = age(c, z) - target
-        slope = (2 * tH) / (3 * w * E(c, z))
-        next = w - residual / slope
-        # Take a Newton correction even at a converged primal root, so dual
-        # derivatives are recovered rather than inherited from a bracket.
-        if abs(residual) <= 8 * eps(one(target)) * target
-            return _redshift_from_scale(next)
-        end
-        if residual > 0
-            hi = w
-        else
-            lo = w
-        end
-        w = lo < next < hi ? next : (lo + hi) / 2
-    end
-    error("inverse lookback time failed to converge")
+function _inverse_age_residual(w, (c, target, age0))
+    iszero(w) && return -target
+    w == one(w) && return age0 - target
+    return age(c, _redshift_from_scale(w)) - target
+end
+
+function _inverse_age_itp(c, target, age0)
+    prob = IntervalNonlinearProblem(
+        _inverse_age_residual,
+        (zero(target), one(target)),
+        (c, target, age0),
+    )
+    sol = solve(prob, ITP(); abstol = eps(target / age0))
+    successful_retcode(sol) || error("inverse lookback time failed: $(sol.retcode)")
+    w = sol.u
+    z = _redshift_from_scale(w)
+    # One analytic correction recovers precise implicit derivatives for
+    # cosmology parameters, which SciML treats as captured dual-valued state.
+    slope = (2 * hubble_time(c)) / (3 * w * E(c, z))
+    return _redshift_from_scale(w - (age(c, z) - target) / slope)
 end
