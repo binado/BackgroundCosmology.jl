@@ -26,7 +26,7 @@ overhead (~160 bytes per call) compared with a hand-rolled loop.
 ## Choosing the quadrature algorithm
 
 Pass any `SciMLBase.AbstractIntegralAlgorithm` to [`BackgroundSolver`](@ref) via
-`integrator` (used on each grid interval) and `age_integrator` (used once for `age_today`).
+`integrator` (used on each grid interval) and `age_integrator` (used for `age_today` and by `redshift_at_lookback_time` on the solution).
 To supply solver keywords such as tolerances, pass an `(algorithm, kwargs::NamedTuple)`
 tuple:
 

@@ -122,20 +122,22 @@ end
 
 Background quantities tabulated by [`solve`](@ref). Stores the `cosmology`,
 its redshift `grid`, the dimensionless `distance_integral` and `lookback_integral`
-on that grid, `age_today` in Gyr, and `distance_interpolant` and `lookback_interpolant`
+on that grid, `age_today` in Gyr with the `age_integrator` that computed it, and `distance_interpolant` and `lookback_interpolant`
 (`nothing` for a grid-only solution). An integral disabled in the [`BackgroundSolver`](@ref)
 is `nothing`, as is its interpolant.
 
 Distance, volume, and time functions accept the solution as their first argument.
-[`hubble_time`](@ref) and [`redshift_at_lookback_time`](@ref) use only the solution's
-cosmology, not its tables or `age_integrator`.
+[`hubble_time`](@ref) uses only the solution's cosmology.
+[`redshift_at_lookback_time`](@ref) does not use the tables, so it is not limited to the grid.
+It reuses `age_today` instead of integrating the age again, which makes repeated inversions
+much cheaper than with the cosmology, and its root solve uses `age_integrator`.
 Omit the redshift or pass `sol.grid` to use the stored integral values; each call returns a
 fresh array. A scalar or vector of other redshifts evaluates the interpolants on
 `[0, last(sol.grid)]`; any redshift outside that range (or `NaN`) throws a `DomainError`,
 and a grid-only solution throws an `ArgumentError`. The functions `E`, `hubble_parameter`,
 and `w` evaluate the underlying cosmology at any redshift.
 """
-struct CosmologySolution{C, G, D, L, A, I, P, Q}
+struct CosmologySolution{C, G, D, L, A, I, P, Q, R}
     cosmology::C
     grid::G
     distance_integral::D
@@ -144,6 +146,7 @@ struct CosmologySolution{C, G, D, L, A, I, P, Q}
     inv_E::I
     distance_interpolant::P
     lookback_interpolant::Q
+    age_integrator::R
 end
 
 Base.broadcastable(sol::CosmologySolution) = Ref(sol)
@@ -201,6 +204,7 @@ function CommonSolve.solve(
         inv_E,
         distance_itp,
         lookback_itp,
+        alg.age_integrator,
     )
 end
 
@@ -295,7 +299,9 @@ hubble_distance(sol::CosmologySolution) = hubble_distance(sol.cosmology)
 hubble_time(sol::CosmologySolution) = hubble_time(sol.cosmology)
 
 function redshift_at_lookback_time(sol::CosmologySolution, t::Number)
-    return redshift_at_lookback_time(sol.cosmology, t)
+    t = _checked_lookback_time(t)
+    age0 = _time_gyr(sol.age_today)
+    return _invert_age(ustrip(sol.cosmology), t, age0, sol.age_integrator)
 end
 
 E(sol::CosmologySolution, z = sol.grid) = E.(sol.cosmology, z)
