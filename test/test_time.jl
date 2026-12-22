@@ -76,7 +76,7 @@ end
 
 @testset "Hubble time" begin
     @test hubble_time(FlatLCDM(70.0, 0.3)) ≈ 13.96846030972556
-    @test derivative(h -> hubble_time(FlatLCDM(h, 0.3)), 70.0) ≈
+    @test ForwardDiff.derivative(h -> hubble_time(FlatLCDM(h, 0.3)), 70.0) ≈
         -hubble_time(FlatLCDM(70.0, 0.3)) / 70.0
 end
 
@@ -94,7 +94,7 @@ end
         end
         z = 1.5
         t = lookback_time(c, z)
-        @test derivative(t -> redshift_at_lookback_time(c, t), t) ≈
+        @test ForwardDiff.derivative(t -> redshift_at_lookback_time(c, t), t) ≈
             (1 + z) * E(c, z) / hubble_time(c) rtol = 1.0e-9
     end
 
@@ -106,9 +106,9 @@ end
         c = build(70.0)
         z = 1.5
         t = lookback_time(c, z)
-        @test derivative(h -> redshift_at_lookback_time(build(h), t), 70.0) ≈
+        @test ForwardDiff.derivative(h -> redshift_at_lookback_time(build(h), t), 70.0) ≈
             (1 + z) * E(c, z) / hubble_time(c) * t / 70.0 rtol = 1.0e-9
-        @test abs(derivative(
+        @test abs(ForwardDiff.derivative(
             h -> redshift_at_lookback_time(build(h), lookback_time(build(h), z)),
             70.0,
         )) <
@@ -122,6 +122,6 @@ end
         t = lookback_time(build(x), z)
         f = v -> redshift_at_lookback_time(build(v), t)
         h = 1.0e-5
-        @test derivative(f, x) ≈ (f(x + h) - f(x - h)) / (2h) rtol = 1.0e-6
+        @test ForwardDiff.derivative(f, x) ≈ (f(x + h) - f(x - h)) / (2h) rtol = 1.0e-6
     end
 end
