@@ -5,7 +5,7 @@ Hubble distance `c / H₀` in Mpc.
 """
 hubble_distance(c::AbstractCosmology) = _hubble_distance(H₀(c))
 
-# Dispatches on the type of `H₀`: the units extension adds the quantity method.
+# Dispatches on the type of `H₀`: `units.jl` adds the quantity method.
 _hubble_distance(H₀::Number) = SPEED_OF_LIGHT_KM_S / H₀
 
 # dz′/E(z′) in the variable u = 1 - 1/√(1+z′), so that z′ = u(2 - u)/s² with s = 1 - u.

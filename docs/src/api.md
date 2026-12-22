@@ -53,8 +53,6 @@ comoving_volume_element
 ```@docs
 age
 lookback_time
-hubble_constant_si
-METERS_PER_MPC
 ```
 
 ## Quadrature

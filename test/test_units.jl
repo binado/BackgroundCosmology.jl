@@ -11,6 +11,12 @@ function is_quantity(q, plain, unit)
     return all(x -> dimension(x) == dimension(unit), q) && ustrip.(q) ≈ plain
 end
 
+# A module that loads nothing but this package can write a quantity `H₀`.
+module UsesReexport
+    using BackgroundCosmology
+    const c = FlatLCDM(70.0us"km/s/Constants.Mpc", 0.3)
+end
+
 const UNIT_OBSERVABLES = (
     (hubble_parameter, HUBBLE_UNITS),
     (comoving_radial_distance, MPC),
@@ -81,6 +87,10 @@ const UNIT_MODELS = [
             @test_throws DimensionError FlatWCDM(h, 0.3, -0.9)
             @test_throws DimensionError FlatW0WaCDM(h, 0.3, -0.9, 0.2)
         end
+    end
+
+    @testset "re-exported us\"...\"" begin
+        @test is_quantity(H₀(UsesReexport.c), 70.0, HUBBLE_UNITS)
     end
 
     @testset "inference" begin

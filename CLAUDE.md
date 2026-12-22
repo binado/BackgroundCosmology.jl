@@ -6,17 +6,19 @@ BackgroundCosmology.jl: FLRW background cosmology (ΛCDM, wCDM, w0waCDM; flat or
 
 - Layout: `src/model.jl` (curvature and model types, `cosmology` builders, `E`/`H`/`w`), `src/quadrature.jl`
   (`_integrate` over Integrals.jl algorithms), `src/distance.jl`, `src/time.jl`
-  (`age`, `lookback_time`), `src/conversion.jl`, `src/solution.jl` (`solve`/`BackgroundSolver`/
+  (`age`, `lookback_time`), `src/conversion.jl` (constants, from
+  `DynamicQuantities.Constants`), `src/units.jl` (quantity methods), `src/solution.jl` (`solve`/`BackgroundSolver`/
   `CosmologySolution`: the two cumulative integrals tabulated on a grid; `E`, `w`, `1/E` stay
   exact; `BackgroundSolver(distance = false)` / `(lookback = false)` skip one, held as type
   parameters so `solve` stays type stable), `ext/BackgroundCosmologyDataInterpolationsExt.jl`, and
-  `ext/BackgroundCosmologyReactantExt.jl` (skips `_check_grid` for `Reactant.TracedRArray{<:Any,1}`),
-  and `ext/BackgroundCosmologyDynamicQuantitiesExt.jl` (units).
-- Units are opt-in and selected by the type of `H₀`: a DynamicQuantities `H₀` gives quantities in
+  `ext/BackgroundCosmologyReactantExt.jl` (skips `_check_grid` for `Reactant.TracedRArray{<:Any,1}`).
+- DynamicQuantities is a hard dependency and units are first-class, selected by the type of `H₀`;
+  plain numbers stay the default. `@us_str` is re-exported (not `@u_str`, which Unitful also
+  exports). A DynamicQuantities `H₀` gives quantities in
   symbolic km/s/Mpc, Mpc, Mpc³ and Gyr. The hooks are `_hubble_distance`, `_hubble_time_gyr` and
   `_value` (the number behind a result; use it wherever a dimensionless value is needed, as in
   `distmod` and `_curvature_argument`). Do not add unit-first methods. Volume elements carry no
-  `sr`. The extension's constructors must annotate every positional argument as narrowly as the
+  `sr`. The quantity constructors must annotate every positional argument as narrowly as the
   struct fields, or they are ambiguous with the default constructors.
 - Geometry is the type parameter `AbstractCosmology{K <: AbstractCurvature}` (`Flat` or
   `Curved`, `public` but not exported); `FlatLCDM = LCDM{Flat}` etc. Dispatch on

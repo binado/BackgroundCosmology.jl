@@ -1,6 +1,15 @@
 module BackgroundCosmology
 
 using CommonSolve: CommonSolve, solve
+using DynamicQuantities:
+    @u_str,
+    @us_str,
+    AbstractQuantity,
+    AbstractRealQuantity,
+    Constants,
+    uconvert,
+    uexpand,
+    ustrip
 using FastGaussQuadrature: gausslegendre
 using Integrals: ChangeOfVariables, GaussLegendre, IntegralFunction, IntegralProblem
 using Integrals.SciMLBase: AbstractIntegralAlgorithm, FullSpecialize
@@ -32,15 +41,16 @@ export AbstractCosmology,
     comoving_volume_element,
     age,
     lookback_time,
-    hubble_constant_si
+    @us_str
 
-public AbstractCurvature, Flat, Curved, METERS_PER_MPC, interpolant
+public AbstractCurvature, Flat, Curved, interpolant
 
 include("conversion.jl")
 include("model.jl")
 include("quadrature.jl")
 include("distance.jl")
 include("time.jl")
+include("units.jl")
 include("solution.jl")
 
 end # module

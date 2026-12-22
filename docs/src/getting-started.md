@@ -53,19 +53,18 @@ By default, all functions take and return plain numbers with no unit wrappers:
   the all-sky `dV_c/dz`, which is `4π * comoving_volume_element(c, z)`.
 - Times ([`age`](@ref), [`lookback_time`](@ref)) are in Gyr.
 
-[`hubble_constant_si`](@ref) and cosmic times convert megaparsecs using
-[`METERS_PER_MPC`](@ref) (`LAL_PC_SI * 1e6`, matching astrogwb's `MPC_IN_METERS`).
-Comoving distances are computed from `c / H₀` directly in Mpc, so that conversion factor
-cancels.
+Cosmic times convert megaparsecs to meters with the IAU parsec (the same value as LAL's
+`LAL_PC_SI`). Comoving distances are computed from `c / H₀` directly in Mpc, so that
+conversion factor cancels.
 
-### Opt-in units
+### Units
 
-The type of `H₀` selects the units. Load
-[DynamicQuantities.jl](https://github.com/SymbolicML/DynamicQuantities.jl) and give `H₀` as
-a quantity to get quantities back:
+The type of `H₀` selects the units: a plain number gives plain results, and a
+[DynamicQuantities.jl](https://github.com/SymbolicML/DynamicQuantities.jl) quantity gives
+quantities back. The `us"..."` string macro is re-exported, so there is nothing else to load:
 
 ```@example units
-using BackgroundCosmology, DynamicQuantities
+using BackgroundCosmology
 
 c = cosmology(; H₀ = 67.66us"km/s/Constants.Mpc")
 
@@ -79,12 +78,22 @@ c = cosmology(; H₀ = 67.66us"km/s/Constants.Mpc")
 - `H₀` can be in any unit of inverse time, written with `u"..."` or `us"..."`; anything else
   throws a `DimensionError`.
 - Results are always symbolic quantities: km/s/Mpc, Mpc, Mpc³ and Gyr. Convert them
-  afterwards with `|>` or `uconvert`, or strip them with `ustrip`.
+  afterwards with `|>`. For `uconvert`, `ustrip` or `u"..."`, load DynamicQuantities.jl too.
 - [`E`](@ref), [`w`](@ref) and [`distmod`](@ref) stay plain numbers, as do redshifts.
 - [`comoving_volume_element`](@ref) comes back in Mpc³ without `sr`, which is dimensionless
   in DynamicQuantities, so units cannot catch a missing `4π`.
-- [`hubble_constant_si`](@ref) takes a plain number only, and quantities are not supported
-  under Reactant.
+- Quantities are not supported under Reactant.
+
+The Hubble constant in s⁻¹ is a unit conversion:
+
+```@example units
+using DynamicQuantities
+
+(;
+    from_quantity = uconvert(us"s^-1", H₀(c)),
+    from_number = ustrip(u"s^-1", 67.66u"km/s/Constants.Mpc"), # a plain Float64
+)
+```
 
 ## Solving on a grid
 
