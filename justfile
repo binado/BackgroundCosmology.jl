@@ -22,6 +22,6 @@ test:
 test-reactant:
     julia +1.12 --startup-file=no --project=test/reactant -e 'using Pkg; Pkg.instantiate(); include("test/reactant/runtests.jl")'
 
-# Opt-in Mooncake tests (via DifferentiationInterface) in their own environment.
+# Opt-in Mooncake and Enzyme tests in their own environment.
 test-ad:
     julia +1.12 --startup-file=no --project=test/ad -e 'using Pkg; Pkg.instantiate(); include("test/ad/runtests.jl")'

@@ -1,55 +1,50 @@
-# Every integral in the package is a one-dimensional SciML problem,
-# `solve(IntegralProblem(g, (lo, hi), p), alg)`, so `alg` can be any
-# `SciMLBase.AbstractIntegralAlgorithm` from Integrals.jl.
-
-# Identity change of variables. Without it Integrals.jl wraps every tuple domain in
-# `transformation_if_inf`, whose `isinf` branching on the (possibly traced) bounds breaks
-# Reactant tracing. Our domains are always finite, so we pass them through unchanged.
-# TODO: link the upstream Integrals.jl issue once filed (skip the transformation for finite
-# bounds, or branch with `ifelse`).
-_identity_transformation(f, domain) = (f, domain)
-
-_finite(alg) = ChangeOfVariables(_identity_transformation, alg)
-_finite(alg::ChangeOfVariables) = alg
-
 """
-    _integrate(f, lo, hi, p, alg) -> typeof(f(midpoint, p))
+    FixedRule(nodes, weights)
 
-Integral of the smooth scalar function `x -> f(x, p)` over `[lo, hi]`. Every integral in
-the package goes through this function, with the change of variables and the grid structure
-handled by the caller. `f` is a top-level function and `p` carries its data (usually the
-cosmology), as in `IntegralProblem(f, domain, p)`, so no integrand needs a closure. `alg` is
-an Integrals.jl algorithm, or an `(alg, kwargs)` tuple with solver keywords such as
-`(QuadGKJL(), (; reltol = 1e-12))`.
-
-The result follows `f`'s output type, so `ForwardDiff.Dual` cosmology parameters propagate;
-fixed (non-adaptive) rules do this for free.
+A fixed quadrature rule on `[-1, 1]`. Supply equal-length vectors of real nodes and
+weights. Use an open rule for age integrals to avoid the singular lower endpoint.
 """
-function _integrate(f::F, lo, hi, p, alg::AbstractIntegralAlgorithm; kwargs...) where {F}
-    # `FullSpecialize` is essential: the default `AutoSpecialize` wraps the integrand in a
-    # type-erased callable, which costs ~4 µs and ~60 allocations per `solve`; specialized,
-    # the overhead is ~0.1 µs.
-    g = IntegralFunction{false, FullSpecialize}(f, nothing)
-    return solve(IntegralProblem(g, (lo, hi), p), _finite(alg); kwargs...).u
+struct FixedRule{X, W}
+    nodes::X
+    weights::W
 end
 
-# Tolerances, e.g. `(QuadGKJL(), (; reltol = 1.0e-12))`.
-function _integrate(
-    f,
-    lo,
-    hi,
-    p,
-    (alg, kwargs)::Tuple{AbstractIntegralAlgorithm, NamedTuple},
-)
-    return _integrate(f, lo, hi, p, alg; kwargs...)
+"""
+    GaussLegendreRule(n)
+
+Construct a [`FixedRule`](@ref) with `n` Gauss–Legendre nodes and weights.
+"""
+GaussLegendreRule(n) = FixedRule(gausslegendre(n)...)
+
+"""
+    integrate(f, lo, hi, p, rule)
+
+Integrate `x -> f(x, p)` over the finite interval `[lo, hi]`. Extend this method for
+custom rules. The default [`integrate_cumulative`](@ref) calls it with a vector-valued
+integrand, so rules that only support scalars should also specialize that method.
+"""
+function integrate(f::F, lo, hi, p, rule::FixedRule) where {F}
+    half = (hi - lo) / 2
+    mid = (hi + lo) / 2
+    return half * dot(rule.weights, (f(mid + half * x, p) for x in rule.nodes))
 end
 
-function _integrate(f, lo, hi, p, alg)
-    throw(ArgumentError(
-        "`alg` must be an Integrals.jl algorithm (a `SciMLBase.AbstractIntegralAlgorithm` " *
-            "such as `Integrals.GaussLegendre(; n = 40)` or `QuadGKJL()`) or an " *
-            "`(algorithm, kwargs::NamedTuple)` tuple, got $(typeof(alg))",
-    ))
+function integrate(f, lo, hi, p, alg)
+    throw(ArgumentError("Unsupported integration rule $(typeof(alg))"))
+end
+
+"""
+    integrate_cumulative(f, lo, hi, p, rule)
+
+Return the cumulative sum of the integrals of `x -> f(x, p)` over the intervals
+`[lo[i], hi[i]]`. For a [`FixedRule`](@ref), each row of the integrand matrix
+corresponds to one interval and each column to one quadrature node.
+"""
+function integrate_cumulative(f::F, lo, hi, p, rule::FixedRule) where {F}
+    half = (hi .- lo) ./ 2
+    mid = (hi .+ lo) ./ 2
+    values = f.(mid .+ half .* transpose(rule.nodes), Ref(p))
+    return cumsum(half .* (values * rule.weights))
 end
 
 _interval_starts(grid) = vcat(zero.(grid[1:1]), grid[1:(end - 1)])
@@ -63,8 +58,8 @@ end
 # All intervals are one vector-valued integral, which is faster than one solve per interval
 # on all but very small grids. The intervals share their evaluation points, so an adaptive
 # `alg` refines them together and applies its tolerances to the norm of the vector.
-function _cumulative_integral(f::F, lo, hi, p, alg) where {F}
-    intervals = _integrate(_interval_integrand, -1.0, 1.0, (f, lo, hi, p), alg)
+function integrate_cumulative(f::F, lo, hi, p, alg) where {F}
+    intervals = integrate(_interval_integrand, -1.0, 1.0, (f, lo, hi, p), alg)
     # Materialize numeric-wrapper arrays before the scan, including on a host grid
     # with traced cosmology parameters (whose intervals can be a Vector of wrappers).
     return cumsum(identity.(intervals))
@@ -76,7 +71,6 @@ end
 # scalar rule covers the whole range in one shot; in the variable 1 - 1/√(1+z) order 40
 # stays below 1e-12 relative error up to z = Inf for the tested models. The age integral is
 # smooth in √a, where order 64 is ample.
-_gauss_legendre(n) = GaussLegendre(gausslegendre(n)...)
-const _GRID_ALG = _gauss_legendre(4)
-const _SCALAR_ALG = _gauss_legendre(40)
-const _AGE_ALG = _gauss_legendre(64)
+const _GRID_ALG = GaussLegendreRule(4)
+const _SCALAR_ALG = GaussLegendreRule(40)
+const _AGE_ALG = GaussLegendreRule(64)

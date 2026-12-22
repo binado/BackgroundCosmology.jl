@@ -56,8 +56,9 @@ end
 
 Configuration for [`solve`](@ref). `integrator` integrates the two cumulative integrals on
 each grid interval (default a fixed 4-node Gauss–Legendre rule); `age_integrator` computes
-the age today, in the variable of [`age`](@ref) (default a fixed 64-node rule). Both are
-[Integrals.jl](https://github.com/SciML/Integrals.jl) algorithms, optionally paired with
+the age today, in the variable of [`age`](@ref) (default a fixed 64-node rule). Both accept
+`Hubble.GaussLegendreRule(n)` or `Hubble.FixedRule(nodes, weights)`. Loading
+[Integrals.jl](https://github.com/SciML/Integrals.jl) enables its algorithms, optionally paired with
 solver keywords as `(QuadGKJL(), (; reltol = 1e-12))`. The age integrand has a removable
 `0·∞` at its lower endpoint, so `age_integrator` must be an open rule (Gauss–Legendre and
 Gauss–Kronrod are).
@@ -208,7 +209,7 @@ function CommonSolve.solve(
     )
 end
 
-_optional_integral(::Val{true}, f, lo, hi, p, alg) = _cumulative_integral(f, lo, hi, p, alg)
+_optional_integral(::Val{true}, f, lo, hi, p, alg) = integrate_cumulative(f, lo, hi, p, alg)
 _optional_integral(::Val{false}, f, lo, hi, p, alg) = nothing
 
 """

@@ -4,8 +4,7 @@ using CommonSolve: CommonSolve, solve
 using DynamicQuantities: @u_str, @us_str, Constants, UnionAbstractQuantity, uexpand
 import DynamicQuantities: ustrip
 using FastGaussQuadrature: gausslegendre
-using Integrals: ChangeOfVariables, GaussLegendre, IntegralFunction, IntegralProblem
-using Integrals.SciMLBase: AbstractIntegralAlgorithm, FullSpecialize
+using LinearAlgebra: dot
 
 export AbstractCosmology,
     LCDM,
@@ -38,7 +37,14 @@ export AbstractCosmology,
     redshift_at_lookback_time,
     @us_str
 
-public AbstractCurvature, Flat, Curved, interpolant
+public integrate,
+    integrate_cumulative,
+    FixedRule,
+    GaussLegendreRule,
+    AbstractCurvature,
+    Flat,
+    Curved,
+    interpolant
 
 include("conversion.jl")
 include("model.jl")

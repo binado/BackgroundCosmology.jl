@@ -15,7 +15,7 @@ _age_integrand(s, c) = 2 * inv(s * E(c, inv(s^2) - 1))
 # Age in Gyr with an explicit algorithm, shared by `age` and `solve`.
 function _age(c::AbstractCosmology, z::Number, integrator)
     s_max = sqrt(inv(1 + z))
-    integral = _integrate(_age_integrand, zero(s_max), s_max, c, integrator)
+    integral = integrate(_age_integrand, zero(s_max), s_max, c, integrator)
     return hubble_time(c) * integral
 end
 

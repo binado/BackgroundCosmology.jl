@@ -11,20 +11,26 @@ const COSMOLOGIES = (
 )
 const TIGHT = (; reltol = 1.0e-13, abstol = 0.0)
 
-const _integrate = Hubble._integrate
+import Hubble: integrate
 
 # Integrands take `(x, p)`, as in an `IntegralProblem`.
 expf(x, _) = exp(x)
 idf(x, _) = x
 inv_E(z, c) = inv(E(c, z))
 
-@testset "_integrate" begin
+@testset "integrate" begin
+    rule = Hubble.GaussLegendreRule(4)
+    @test integrate(expf, 0.0, 1.0, nothing, rule) ≈ expm1(1.0) rtol = 1.0e-9
+    hi = [0.0, 0.1, 0.7, 1.0]
+    lo = Hubble._interval_starts(hi)
+    @test Hubble.integrate_cumulative(idf, lo, hi, nothing, rule) ≈ hi.^2 ./ 2
+
     gl(n) = Integrals.GaussLegendre(; n)
-    @test _integrate(expf, 0.0, 1.0, nothing, gl(10)) ≈ exp(1) - 1 rtol = 1.0e-14
-    @test _integrate(expf, 0.0, 1.0, nothing, (QuadGKJL(), TIGHT)) ≈
+    @test integrate(expf, 0.0, 1.0, nothing, gl(10)) ≈ exp(1) - 1 rtol = 1.0e-14
+    @test integrate(expf, 0.0, 1.0, nothing, (QuadGKJL(), TIGHT)) ≈
         exp(1) - 1 rtol = 1.0e-13
     # Composite rules and a precomputed-node constructor go through the same path.
-    @test _integrate(
+    @test integrate(
         expf,
         0.0,
         1.0,
@@ -32,15 +38,15 @@ inv_E(z, c) = inv(E(c, z))
         Integrals.GaussLegendre(; n = 5, subintervals = 4),
     ) ≈
         exp(1) - 1 rtol = 1.0e-14
-    @test _integrate(
+    @test integrate(
         expf,
         0.0,
         1.0,
         nothing,
         Integrals.GaussLegendre(gausslegendre(10)...),
     ) ==
-        _integrate(expf, 0.0, 1.0, nothing, gl(10))
-    @test_throws ArgumentError _integrate(idf, 0.0, 1.0, nothing, :foo)
+        integrate(expf, 0.0, 1.0, nothing, gl(10))
+    @test_throws ArgumentError integrate(idf, 0.0, 1.0, nothing, :foo)
     err = try
         solve(COSMOLOGIES[1], BackgroundSolver(; integrator = :foo); grid = [1.0])
     catch e
@@ -97,8 +103,7 @@ end
     ) # deliberately crude, so the default can't pass by accident
     z = [0.2, 1.0, 2.0]
     d_c = comoving_radial_distance(solve(c, BackgroundSolver(; integrator = m); grid = z))
-    @test d_c[1] ≈
-        hubble_distance(c) * _integrate(inv_E, 0.0, first(z), c, m) rtol = 1.0e-14
+    @test d_c[1] ≈ hubble_distance(c) * integrate(inv_E, 0.0, first(z), c, m) rtol = 1.0e-14
     @test d_c != comoving_radial_distance(solve(c; grid = z))
 end
 
@@ -107,7 +112,7 @@ end
     # change of variables.
     function reference(c, z)
         alg = Integrals.GaussLegendre(; n = 50, subintervals = 4000)
-        return hubble_distance(c) * _integrate(inv_E, 0.0, z, c, alg)
+        return hubble_distance(c) * integrate(inv_E, 0.0, z, c, alg)
     end
     for c in COSMOLOGIES
         for z in (100.0, 1100.0, 1.0e4)
@@ -116,7 +121,7 @@ end
         horizon = comoving_radial_distance(c, Inf)
         # The same integral in `u`, whose upper limit is 1 at z = Inf, on other algorithms.
         in_u(alg) = hubble_distance(c) *
-            _integrate(Hubble._radial_integrand, 0.0, 1.0, c, alg)
+            integrate(Hubble._radial_integrand, 0.0, 1.0, c, alg)
         @test in_u(Integrals.GaussLegendre(; n = 400)) ≈ horizon rtol = 1.0e-13
         @test in_u((HCubatureJL(), TIGHT)) ≈ horizon rtol = 1.0e-11
         @test horizon > comoving_radial_distance(c, 1.0e8)
@@ -133,7 +138,7 @@ end
     end
 end
 
-# Only the SciML problem/solution wrappers allocate (160 bytes per call), not the quadrature.
+# The native scalar kernels should avoid intermediate arrays.
 @testset "default path allocates a small constant" begin
     c = COSMOLOGIES[3]
     comoving_radial_distance(c, 1.3)

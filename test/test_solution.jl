@@ -90,7 +90,7 @@ const HERMITE = BackgroundSolver(; interpolator = CubicHermiteSpline)
         @test comoving_radial_distance(solve(c, coarse; grid = nodes)) ≈
             hubble_distance(c) .*
                 cumsum(
-                    _integrate.(
+                    integrate.(
                         inv_E,
                         [0.0; nodes[1:(end - 1)]],
                         nodes,
