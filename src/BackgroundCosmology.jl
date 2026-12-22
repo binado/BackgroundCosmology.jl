@@ -43,7 +43,7 @@ export AbstractCosmology,
     lookback_time,
     @us_str
 
-public AbstractCurvature, Flat, Curved, METERS_PER_MPC, interpolant
+public AbstractCurvature, Flat, Curved, interpolant
 
 include("conversion.jl")
 include("model.jl")

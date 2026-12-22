@@ -53,10 +53,9 @@ By default, all functions take and return plain numbers with no unit wrappers:
   the all-sky `dV_c/dz`, which is `4π * comoving_volume_element(c, z)`.
 - Times ([`age`](@ref), [`lookback_time`](@ref)) are in Gyr.
 
-Cosmic times convert megaparsecs using
-[`METERS_PER_MPC`](@ref) (`LAL_PC_SI * 1e6`, matching astrogwb's `MPC_IN_METERS`).
-Comoving distances are computed from `c / H₀` directly in Mpc, so that conversion factor
-cancels.
+Cosmic times convert megaparsecs to meters with the IAU parsec (the same value as LAL's
+`LAL_PC_SI`). Comoving distances are computed from `c / H₀` directly in Mpc, so that
+conversion factor cancels.
 
 ### Units
 
