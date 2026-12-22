@@ -1,46 +1,26 @@
 # Units are selected by the type of `H₀`: every dimensional result is a dimensionless
 # integral times the Hubble distance or time, so results only need quantity methods for
-# those two. This file also holds the quantity constructors, the conversion back to a
-# plain cosmology (`ustrip`) and the conversion of time inputs to Gyr.
+# those two. This file also holds the unit conversions of `H₀` and time inputs, and the
+# conversion back to a plain cosmology (`ustrip`).
 
-const Quantities = Union{AbstractQuantity, AbstractRealQuantity}
+# The number of `unit`s in `q`. Throws a `DimensionError` if their dimensions differ.
+_ustrip_to(unit, q) = ustrip(u"1", uexpand(q / unit))
 
-# `H₀` in symbolic km/s/Mpc, so that `ustrip` gives the number the plain methods expect.
-# `uconvert` throws a `DimensionError` unless `H₀` is an inverse time.
-function _to_hubble_units(H₀)
+# Applied by the model constructors: a quantity `H₀` is stored in symbolic km/s/Mpc, so that
+# `ustrip` gives the number the plain methods expect.
+_native_H₀(H₀) = H₀
+function _native_H₀(H₀::UnionAbstractQuantity)
     units = us"km/s/Constants.Mpc"
-    return ustrip(uconvert(units, uexpand(H₀))) * units
+    return _ustrip_to(units, H₀) * units
 end
 
-# Every builder ends in one of these three. Each calls the fully parameterized constructor,
-# which does not dispatch back here. The `::Number` annotations avoid an ambiguity with the
-# default constructors.
-function LCDM(H₀::Quantities, Ωₘ::Number, k::AbstractCurvature)
-    h = _to_hubble_units(H₀)
-    return LCDM{typeof(k), typeof(h), typeof(Ωₘ)}(h, Ωₘ, k)
-end
-
-function WCDM(H₀::Quantities, Ωₘ::Number, k::AbstractCurvature, w0::Number)
-    h = _to_hubble_units(H₀)
-    return WCDM{typeof(k), typeof(h), typeof(Ωₘ), typeof(w0)}(h, Ωₘ, k, w0)
-end
-
-function W0WaCDM(H₀::Quantities, Ωₘ::Number, k::AbstractCurvature, w0::Number, wa::Number)
-    h = _to_hubble_units(H₀)
-    C = W0WaCDM{typeof(k), typeof(h), typeof(Ωₘ), typeof(w0), typeof(wa)}
-    return C(h, Ωₘ, k, w0, wa)
-end
-
-function _hubble_distance(H₀::Quantities)
+function _hubble_distance(H₀::UnionAbstractQuantity)
     return _hubble_distance(ustrip(H₀)) * us"Constants.Mpc"
 end
 
-function _hubble_time_gyr(H₀::Quantities)
+function _hubble_time_gyr(H₀::UnionAbstractQuantity)
     return _hubble_time_gyr(ustrip(H₀)) * us"Gyr"
 end
-
-# Only applied to results built from the two methods above, so already in native units.
-_value(x::Quantities) = ustrip(x)
 
 """
     ustrip(c::AbstractCosmology)
@@ -53,33 +33,15 @@ This extends `DynamicQuantities.ustrip`, so load DynamicQuantities.jl to call it
 A custom `AbstractCosmology` with a quantity-valued `H₀` needs its own method,
 which [`redshift_at_lookback_time`](@ref) also relies on.
 """
-ustrip(c::AbstractCosmology) = _strip_cosmology(c, H₀(c))
+ustrip(c::AbstractCosmology) = _strip_custom(c, H₀(c))
+ustrip(c::LCDM) = LCDM(ustrip(H₀(c)), Ωₘ(c), c.curvature)
+ustrip(c::WCDM) = WCDM(ustrip(H₀(c)), Ωₘ(c), c.curvature, c.w0)
+ustrip(c::W0WaCDM) = W0WaCDM(ustrip(H₀(c)), Ωₘ(c), c.curvature, c.w0, c.wa)
 
-_strip_cosmology(c, h) = c
-
-function _strip_cosmology(c::LCDM, h::Quantities)
-    return LCDM(ustrip(h), Ωₘ(c), c.curvature)
-end
-
-function _strip_cosmology(c::WCDM, h::Quantities)
-    return WCDM(ustrip(h), Ωₘ(c), c.curvature, c.w0)
-end
-
-function _strip_cosmology(c::W0WaCDM, h::Quantities)
-    return W0WaCDM(ustrip(h), Ωₘ(c), c.curvature, c.w0, c.wa)
-end
-
-_strip_cosmology(c::AbstractCosmology, ::Quantities) = throw(ArgumentError(
+_strip_custom(c, h) = c
+_strip_custom(c, ::UnionAbstractQuantity) = throw(ArgumentError(
     "define DynamicQuantities.ustrip(::$(typeof(c))) returning the same cosmology " *
         "with H₀ as a plain number in km/s/Mpc",
 ))
 
-function _time_gyr(t::Quantities)
-    units = us"Gyr"
-    # Avoid a round-trip through SI for the native symbolic unit, in particular
-    # to preserve exactly the age boundary returned by age(c).
-    if dimension(t) isa AbstractSymbolicDimensions && dimension(t) == dimension(units)
-        return ustrip(t)
-    end
-    return ustrip(uconvert(units, uexpand(t)))
-end
+_time_gyr(t::UnionAbstractQuantity) = _ustrip_to(us"Gyr", t)

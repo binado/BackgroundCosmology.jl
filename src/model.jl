@@ -52,6 +52,11 @@ struct LCDM{K <: AbstractCurvature, TH₀ <: Number, TΩₘ <: Number} <: Abstra
     H₀::TH₀
     Ωₘ::TΩₘ
     curvature::K
+
+    function LCDM(H₀, Ωₘ::Number, k::AbstractCurvature)
+        h = _native_H₀(H₀)
+        return new{typeof(k), typeof(h), typeof(Ωₘ)}(h, Ωₘ, k)
+    end
 end
 
 """
@@ -66,6 +71,11 @@ struct WCDM{K <: AbstractCurvature, TH₀ <: Number, TΩₘ <: Number, Tw0 <: Nu
     Ωₘ::TΩₘ
     curvature::K
     w0::Tw0
+
+    function WCDM(H₀, Ωₘ::Number, k::AbstractCurvature, w0::Number)
+        h = _native_H₀(H₀)
+        return new{typeof(k), typeof(h), typeof(Ωₘ), typeof(w0)}(h, Ωₘ, k, w0)
+    end
 end
 
 """
@@ -87,6 +97,17 @@ struct W0WaCDM{
     curvature::K
     w0::Tw0
     wa::Twa
+
+    function W0WaCDM(H₀, Ωₘ::Number, k::AbstractCurvature, w0::Number, wa::Number)
+        h = _native_H₀(H₀)
+        return new{typeof(k), typeof(h), typeof(Ωₘ), typeof(w0), typeof(wa)}(
+            h,
+            Ωₘ,
+            k,
+            w0,
+            wa,
+        )
+    end
 end
 
 """

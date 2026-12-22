@@ -298,7 +298,10 @@ H₀(sol::CosmologySolution) = H₀(sol.cosmology)
 hubble_distance(sol::CosmologySolution) = hubble_distance(sol.cosmology)
 hubble_time(sol::CosmologySolution) = hubble_time(sol.cosmology)
 
-function redshift_at_lookback_time(sol::CosmologySolution, t::Number)
+function redshift_at_lookback_time(
+    sol::CosmologySolution,
+    t::Union{Number, UnionAbstractQuantity},
+)
     t = _checked_lookback_time(t)
     return _invert_age(ustrip(sol.cosmology), t, _time_gyr(sol.age_today))
 end
@@ -326,7 +329,7 @@ function luminosity_distance(sol::CosmologySolution, z = sol.grid)
 end
 
 function distmod(sol::CosmologySolution, z = sol.grid)
-    return 5 .* log10.(_value.(luminosity_distance(sol, z))) .+ 25
+    return 5 .* log10.(ustrip.(luminosity_distance(sol, z))) .+ 25
 end
 
 function comoving_volume(sol::CosmologySolution, z = sol.grid)
