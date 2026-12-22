@@ -20,5 +20,10 @@ sol = solve(c, alg; grid = range(0.0, 3.0; length = 301))
    interpolated = luminosity_distance(sol, 1.234))
 ```
 
-- [Getting Started](getting-started.md) covers installation, models, and worked examples.
+- [Getting Started](getting-started.md) covers installation, models, units, and basic usage.
+- Tutorials:
+  - [Curved Cosmologies](tutorials/curvature.md) — open and closed models, type-level geometry, and edge cases.
+  - [Grids and Interpolation](tutorials/grids-and-interpolation.md) — grid-only solutions, skipping integrals, DataInterpolations.jl, and custom interpolators.
+  - [Quadrature and Autodiff](tutorials/quadrature-and-autodiff.md) — built-in rules, Integrals.jl algorithms, particle horizons, and ForwardDiff gradients.
+  - [Compiling with Reactant](tutorials/reactant.md) — tracing scalar and grid-only evaluations with Reactant.jl.
 - [API Reference](api.md) describes the public types and functions.
