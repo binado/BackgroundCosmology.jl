@@ -26,11 +26,8 @@ rules allow `ForwardDiff` duals, Mooncake and Enzyme reverse-mode AD, and
 ## Choosing the quadrature algorithm
 
 Use `BackgroundSolver(integrator = Hubble.GaussLegendreRule(8))` for eight nodes per interval.
-You can also supply `Hubble.GaussLegendreRule(nodes, weights)`, or any other
-`AbstractQuadratureRule` from
-[AbstractQuadratureRules.jl](https://github.com/binado/AbstractQuadratureRules.jl) with
-`LebesgueMeasure()`. Weighted rules, such as Gauss–Chebyshev, throw a `MethodError`. The
-nodes must lie on `[-1, 1]` and the weights sum to 2; this is not checked.
+You can also supply a `Hubble.FixedRule(nodes, weights)` on `[-1, 1]`, with weights summing to 2;
+this is not checked.
 
 After loading Integrals.jl, pass any `SciMLBase.AbstractIntegralAlgorithm` to [`BackgroundSolver`](@ref) via
 `integrator` (used on each grid interval) and `age_integrator` (used once for `age_today`).

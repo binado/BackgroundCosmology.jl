@@ -1,33 +1,38 @@
 """
+    FixedRule(nodes, weights)
+
+A fixed quadrature rule: `nodes` on `[-1, 1]` and their `weights`, which sum to 2. Neither is
+checked or copied. An age integral needs an open rule (no node at `-1`), since its integrand
+has a removable `0·∞` (evaluating to `NaN`) at the lower endpoint.
+"""
+struct FixedRule{X <: AbstractVector{<:Number}, W <: AbstractVector{<:Number}}
+    nodes::X
+    weights::W
+end
+
+"""
+    GaussLegendreRule(n::Integer) -> FixedRule
+
+Construct a [`FixedRule`](@ref) with `n` Gauss–Legendre nodes and weights.
+"""
+GaussLegendreRule(n::Integer) = FixedRule(gausslegendre(n)...)
+
+"""
     integrate(f, lo, hi, p, rule)
 
 Integrate `x -> f(x, p)` over the finite interval `[lo, hi]`, forwarding `p` unchanged to
-`f`.
-
-A fixed rule is any `AbstractQuadratureRule` from
-[AbstractQuadratureRules.jl](https://github.com/binado/AbstractQuadratureRules.jl) whose
-`measure` is `LebesgueMeasure()`; a weighted rule throws a `MethodError`. Its nodes must
-lie on `[-1, 1]`, with weights summing to 2. Neither the rule nor the bounds are checked. An
-age integral also needs an open rule (no node at `-1`), since its integrand has a removable
-`0·∞` (evaluating to `NaN`) at the lower endpoint.
+`f`. The bounds are not checked.
 
 Add a method for your own rule type to plug in any other scheme. Loading Integrals.jl also
 adds methods for `SciMLBase.AbstractIntegralAlgorithm` and
 `(algorithm, kwargs::NamedTuple)`. The default [`integrate_cumulative`](@ref) calls
-`integrate` with a vector-valued integrand (fixed rules accept one), so rules that only
-support scalars should also specialize that function.
+`integrate` with a vector-valued integrand (a [`FixedRule`](@ref) accepts one), so rules that
+only support scalars should also specialize that function.
 """
-function integrate(f::F, lo, hi, p, rule::AbstractQuadratureRule) where {F}
-    return _integrate(measure(rule), f, lo, hi, p, rule)
-end
-
-# Weights that include a weight function would give a different integral, so only the
-# Lebesgue measure has a method.
-function _integrate(::LebesgueMeasure, f::F, lo, hi, p, rule) where {F}
+function integrate(f::F, lo, hi, p, rule::FixedRule) where {F}
     half = (hi - lo) / 2
     mid = (hi + lo) / 2
-    nodes, weights = nodes_weights(rule)
-    return half * _weighted_sum(f, mid, half, p, nodes, weights)
+    return half * _weighted_sum(f, mid, half, p, rule.nodes, rule.weights)
 end
 
 # Not `dot`, which recurses into the values of a vector-valued integrand. Summed strictly
@@ -42,7 +47,7 @@ end
 function integrate(f, lo, hi, p, alg)
     throw(ArgumentError(
         "unsupported integration rule $(repr(alg)). Use `Hubble.GaussLegendreRule(n)`, " *
-            "another `AbstractQuadratureRule` or a rule type with its own " *
+            "`Hubble.FixedRule(nodes, weights)` or a rule type with its own " *
             "`Hubble.integrate` method. Integrals.jl algorithms, optionally as " *
             "`(algorithm, kwargs::NamedTuple)`, need `using Integrals`.",
     ))
@@ -57,17 +62,12 @@ The fallback maps every interval onto `[-1, 1]`, calls [`integrate`](@ref) once 
 vector-valued integrand, and takes `cumsum`; specialize this method for scalar-only rules
 or custom vectorized evaluation.
 """
-function integrate_cumulative(f::F, lo, hi, p, rule::AbstractQuadratureRule) where {F}
-    return _integrate_cumulative(measure(rule), f, lo, hi, p, rule)
-end
-
-function _integrate_cumulative(::LebesgueMeasure, f::F, lo, hi, p, rule) where {F}
+function integrate_cumulative(f::F, lo, hi, p, rule::FixedRule) where {F}
     half = (hi .- lo) ./ 2
     mid = (hi .+ lo) ./ 2
-    nodes, weights = nodes_weights(rule)
     # Rows correspond to intervals and columns to quadrature nodes.
-    values = f.(mid .+ half .* transpose(nodes), Ref(p))
-    return cumsum(half .* (values * weights))
+    values = f.(mid .+ half .* transpose(rule.nodes), Ref(p))
+    return cumsum(half .* (values * rule.weights))
 end
 
 _interval_starts(grid) = vcat(zero.(grid[1:1]), grid[1:(end - 1)])
@@ -78,7 +78,7 @@ function _interval_integrand(t, (f, lo, hi, p))
     return half .* f.((hi .+ lo) ./ 2 .+ half .* t, Ref(p))
 end
 
-# Fallback for rules other than an `AbstractQuadratureRule`: all intervals are one vector-valued integral,
+# Fallback for rules other than `FixedRule`: all intervals are one vector-valued integral,
 # which is faster than one integral per interval on all but very small grids. The intervals
 # share their evaluation points, so an adaptive `alg` refines them together and applies its tolerances to the norm of the vector.
 function integrate_cumulative(f::F, lo, hi, p, alg) where {F}
@@ -95,7 +95,6 @@ end
 # scalar rule covers the whole range in one shot; in the variable 1 - 1/√(1+z) order 40
 # stays below 1e-12 relative error up to z = Inf for the tested models. The age integral is
 # smooth in √a, where order 64 is ample.
-_gauss_legendre(n) = GaussLegendreRule(gausslegendre(n)...)
-const _GRID_ALG = _gauss_legendre(4)
-const _SCALAR_ALG = _gauss_legendre(40)
-const _AGE_ALG = _gauss_legendre(64)
+const _GRID_ALG = GaussLegendreRule(4)
+const _SCALAR_ALG = GaussLegendreRule(40)
+const _AGE_ALG = GaussLegendreRule(64)

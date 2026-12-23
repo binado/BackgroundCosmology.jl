@@ -1,4 +1,3 @@
-using AbstractQuadratureRules: GaussChebyshevTRule
 using FastGaussQuadrature: gausslegendre
 using Hubble
 using Test
@@ -46,7 +45,7 @@ _alloc_age(c, z) = @allocated age(c, z)
         @test Hubble.integrate_cumulative(_quad_idf, lo, hi, nothing, rule) ≈ hi.^2 ./ 2
 
         # Multi-node asymmetric rule on a nonlinear integrand checks node/weight alignment.
-        asym = Hubble.GaussLegendreRule([-0.5, 0.75], [0.6, 1.4])
+        asym = Hubble.FixedRule([-0.5, 0.75], [0.6, 1.4])
         expected = cumsum([
             Hubble.integrate(_quad_expf, l, h, nothing, asym)
             for (l, h) in zip(lo, hi)
@@ -73,7 +72,7 @@ _alloc_age(c, z) = @allocated age(c, z)
 
     @testset "fixed rules" begin
         # One node at the left end: asymmetric, so sign and midpoint mistakes show.
-        left = Hubble.GaussLegendreRule([-1.0], [2.0])
+        left = Hubble.FixedRule([-1.0], [2.0])
         @test Hubble.integrate(_quad_idf, 1.0, 3.0, nothing, left) == 2.0
         @test Hubble.integrate_cumulative(
             _quad_idf,
@@ -92,8 +91,8 @@ _alloc_age(c, z) = @allocated age(c, z)
 
         # BigFloat rules propagate through integration.
         x, w = gausslegendre(4)
-        big_rule = Hubble.GaussLegendreRule(big.(x), big.(w))
-        @test big_rule isa Hubble.GaussLegendreRule
+        big_rule = Hubble.FixedRule(big.(x), big.(w))
+        @test big_rule isa Hubble.FixedRule
         @test Hubble.integrate(_quad_expf, big(0.0), big(1.0), nothing, big_rule) isa
             BigFloat
         @test eltype(Hubble.integrate_cumulative(
@@ -112,23 +111,6 @@ _alloc_age(c, z) = @allocated age(c, z)
             nothing,
             Val(:bad),
             Val(true),
-        )
-    end
-
-    @testset "weighted rules are rejected" begin
-        weighted = GaussChebyshevTRule(4)
-        @test_throws MethodError Hubble.integrate(_quad_idf, 0.0, 1.0, nothing, weighted)
-        @test_throws MethodError Hubble.integrate_cumulative(
-            _quad_idf,
-            [0.0],
-            [1.0],
-            nothing,
-            weighted,
-        )
-        @test_throws MethodError solve(
-            c,
-            BackgroundSolver(; integrator = weighted);
-            grid = [1.0],
         )
     end
 

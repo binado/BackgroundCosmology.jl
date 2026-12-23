@@ -141,7 +141,7 @@ end
 
     @testset "traced quadrature rule" begin
         function with_rule(c, nodes, weights, z)
-            traced_rule = Hubble.GaussLegendreRule(nodes, weights)
+            traced_rule = Hubble.FixedRule(nodes, weights)
             solver = BackgroundSolver(;
                 integrator = traced_rule,
                 age_integrator = traced_rule,

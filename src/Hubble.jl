@@ -1,11 +1,5 @@
 module Hubble
 
-using AbstractQuadratureRules:
-    AbstractQuadratureRule,
-    GaussLegendreRule,
-    LebesgueMeasure,
-    measure,
-    nodes_weights
 using CommonSolve: CommonSolve, solve
 using DynamicQuantities: @u_str, @us_str, Constants, UnionAbstractQuantity, uexpand
 import DynamicQuantities: ustrip
@@ -44,6 +38,7 @@ export AbstractCosmology,
 
 public integrate,
     integrate_cumulative,
+    FixedRule,
     GaussLegendreRule,
     AbstractCurvature,
     Flat,

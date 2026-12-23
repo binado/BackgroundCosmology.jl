@@ -57,8 +57,8 @@ end
 Configuration for [`solve`](@ref). `integrator` integrates the two cumulative integrals on
 each grid interval (default a fixed 4-node Gauss–Legendre rule); `age_integrator` computes
 the age today, in the variable of [`age`](@ref) (default a fixed 64-node rule). Both accept
-`Hubble.GaussLegendreRule(n)`, another fixed rule or custom rule type accepted by
-[`Hubble.integrate`](@ref), and, after loading
+[`Hubble.GaussLegendreRule`](@ref), [`Hubble.FixedRule`](@ref), any custom rule type with a
+[`Hubble.integrate`](@ref) method, and, after loading
 [Integrals.jl](https://github.com/SciML/Integrals.jl), its algorithms, optionally paired
 with solver keywords as `(QuadGKJL(), (; reltol = 1e-12))`. The age integrand has a
 removable `0·∞` at its lower endpoint, so `age_integrator` must be an open rule
