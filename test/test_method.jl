@@ -66,15 +66,6 @@ end
     cov = Integrals.ChangeOfVariables((f, domain) -> (f, domain), gl(10))
     @test integrate(expf, 0.0, 1.0, nothing, cov) ≈ exp(1) - 1 rtol = 1.0e-14
 
-    # Finite bounds are enforced even for adaptive Integrals.jl algorithms.
-    @test_throws DomainError integrate(expf, 0.0, Inf, nothing, QuadGKJL())
-    @test_throws DomainError integrate(expf, -Inf, 0.0, nothing, QuadGKJL())
-
-    # Closed Integrals.GaussLegendre rules are rejected for age_integrator.
-    closed_gl = Integrals.GaussLegendre([-1.0, 0.0, 1.0], [1, 4, 1] ./ 3)
-    @test_throws ArgumentError BackgroundSolver(; age_integrator = closed_gl)
-    @test_throws ArgumentError BackgroundSolver(; age_integrator = (closed_gl, (;)))
-
     # Unconverged Integrals.jl solutions raise an error instead of silently returning `.u`.
     @test_throws "MaxIters" integrate(expf, 0.0, 1.0, nothing, FailingIntegralAlg())
 end

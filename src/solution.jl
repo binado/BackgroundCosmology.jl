@@ -57,14 +57,13 @@ end
 Configuration for [`solve`](@ref). `integrator` integrates the two cumulative integrals on
 each grid interval (default a fixed 4-node Gauss–Legendre rule); `age_integrator` computes
 the age today, in the variable of [`age`](@ref) (default a fixed 64-node rule). Both accept
-[`Hubble.GaussLegendreRule`](@ref), [`Hubble.FixedRule`](@ref), or any custom rule type
-with a [`Hubble.integrate`](@ref) method. Loading
-[Integrals.jl](https://github.com/SciML/Integrals.jl) enables its algorithms, optionally
-paired with solver keywords as `(QuadGKJL(), (; reltol = 1e-12))`. The age integrand has a
+`Hubble.GaussLegendreRule(n)`, another fixed rule or custom rule type accepted by
+[`Hubble.integrate`](@ref), and, after loading
+[Integrals.jl](https://github.com/SciML/Integrals.jl), its algorithms, optionally paired
+with solver keywords as `(QuadGKJL(), (; reltol = 1e-12))`. The age integrand has a
 removable `0·∞` at its lower endpoint, so `age_integrator` must be an open rule
-(Gauss–Legendre and Gauss–Kronrod are). A host `FixedRule` (or `Integrals.GaussLegendre`
-when Integrals.jl is loaded) with a node at `-1` is rejected; traced Reactant rules skip
-value checks, and other closed rules may return `NaN` or fail.
+(Gauss–Legendre and Gauss–Kronrod are). This is not checked: a closed rule may return
+`NaN` or fail.
 
 The `interpolator` reconstructs the two dimensionless cumulative integrals, of `1/E` (radial
 distance) and of `1/((1+z) E)` (lookback time), between grid nodes through
@@ -100,7 +99,6 @@ struct BackgroundSolver{I, A, P, D, L}
     ) where {D, L}
         D isa Bool && L isa Bool ||
             throw(ArgumentError("`distance` and `lookback` flags must be Bool"))
-        _check_open(age_integrator)
         I, A, P = Core.Typeof(integrator),
             Core.Typeof(age_integrator),
             Core.Typeof(interpolator)
@@ -178,7 +176,6 @@ function CommonSolve.solve(
     grid::AbstractVector{<:Number},
 ) where {I, A, P, D, L}
     _check_grid(grid)
-    _check_open(alg.age_integrator)
     lo = _interval_starts(grid)
     distance_integral = _optional_integral(
         Val(D),

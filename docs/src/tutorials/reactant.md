@@ -53,13 +53,11 @@ results agree to floating-point rounding rather than bit for bit.
 
 ## Validation caveat
 
-While Reactant traces a `TracedRArray` grid or `Hubble.FixedRule`, its element values are
-unavailable on the host, so `HubbleReactantExt` skips element-wise value checks for traced
-grids (`_check_grid`) and traced `FixedRule`s (node bounds, weight sum, and the `-1`
-open-rule check for `age_integrator`). Rule lengths, 1-based indexing, and real element
-types are still checked. You are responsible for passing a nonempty, finite, nonnegative,
-strictly increasing grid and valid rule values; invalid traced inputs produce unspecified
-results. Host arrays and ranges are still validated normally.
+While Reactant traces a `TracedRArray` grid, its element values are unavailable on the host,
+so `HubbleReactantExt` skips the element-wise checks of `_check_grid`. You are responsible
+for passing a nonempty, finite, nonnegative, strictly increasing grid; an invalid traced grid
+produces unspecified results. Host arrays and ranges are still validated. Quadrature rules
+are never checked, traced or not.
 
 ## Scope and limitations
 
@@ -68,7 +66,7 @@ opt-in test suite covers:
 
 - All three dark-energy models (`LCDM`, `WCDM`, `W0WaCDM`), both flat and curved
 - `E`, `hubble_parameter`, distance and volume functions, `age`, and `lookback_time`
-- Grid-only solutions (`solve(c; grid = z)`), including custom and traced `Hubble.FixedRule`
+- Grid-only solutions (`solve(c; grid = z)`), including custom and traced quadrature
   rules
 
 Outside this tracing guarantee:

@@ -60,12 +60,13 @@ Hubble.ustrip(::AbstractCosmology)
 
 ## Quadrature
 
-The default rules use Gauss–Legendre quadrature. Loading Integrals.jl also enables its
+The default rules use Gauss–Legendre quadrature, and fixed rules come from
+[AbstractQuadratureRules.jl](https://github.com/binado/AbstractQuadratureRules.jl). Loading Integrals.jl also enables its
 algorithms in [`BackgroundSolver`](@ref), optionally paired with solver keywords.
+`Hubble.GaussLegendreRule(n)` is AbstractQuadratureRules.jl's Gauss–Legendre rule with `n`
+nodes.
 
 ```@docs
-Hubble.FixedRule
-Hubble.GaussLegendreRule
 Hubble.integrate
 Hubble.integrate_cumulative
 ```

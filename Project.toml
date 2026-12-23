@@ -4,6 +4,7 @@ version = "0.7.1"
 authors = ["binado <bernardopveronese@gmail.com>"]
 
 [deps]
+AbstractQuadratureRules = "cf7462e7-3ddc-4318-b181-84011b0e7bd6"
 CommonSolve = "38540f10-b2f7-11e9-35d8-d573e4eb0ff2"
 DynamicQuantities = "06fc5a27-2a28-4c7c-a15d-362465fb6821"
 FastGaussQuadrature = "442a2c76-b920-505d-bb47-c5924d526838"
@@ -18,7 +19,11 @@ HubbleDataInterpolationsExt = "DataInterpolations"
 HubbleIntegralsExt = "Integrals"
 HubbleReactantExt = "Reactant"
 
+[sources]
+AbstractQuadratureRules = {url = "https://github.com/binado/AbstractQuadratureRules.jl", rev = "f232c2035fe36adf3fe9d21e792393cf68339a88"}
+
 [compat]
+AbstractQuadratureRules = "0.1"
 Aqua = "0.8"
 CommonSolve = "0.2"
 DataInterpolations = "10"

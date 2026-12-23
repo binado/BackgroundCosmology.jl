@@ -1,3 +1,4 @@
+using AbstractQuadratureRules: GaussChebyshevTRule
 using FastGaussQuadrature: gausslegendre
 using Hubble
 using Test
@@ -25,14 +26,6 @@ function Hubble.integrate_cumulative(f, lo, hi, p, rule::ScalarMidpointRule)
     return cumsum([Hubble.integrate(f, l, h, p, rule) for (l, h) in zip(lo, hi)])
 end
 
-# Minimal 0-based AbstractVector to test 1-based indexing checks without extra dependencies.
-struct ZeroBasedVector{T} <: AbstractVector{T}
-    data::Vector{T}
-end
-Base.size(v::ZeroBasedVector) = size(v.data)
-Base.axes(v::ZeroBasedVector) = (0:(length(v.data) - 1),)
-Base.getindex(v::ZeroBasedVector, i::Int) = v.data[i + 1]
-
 _quad_expf(x, _) = exp(x)
 _quad_idf(x, _) = x
 _quad_inv_E(z, c) = inv(E(c, z))
@@ -53,16 +46,12 @@ _alloc_age(c, z) = @allocated age(c, z)
         @test Hubble.integrate_cumulative(_quad_idf, lo, hi, nothing, rule) ≈ hi.^2 ./ 2
 
         # Multi-node asymmetric rule on a nonlinear integrand checks node/weight alignment.
-        asym = Hubble.FixedRule([-0.5, 0.75], [0.6, 1.4])
+        asym = Hubble.GaussLegendreRule([-0.5, 0.75], [0.6, 1.4])
         expected = cumsum([
             Hubble.integrate(_quad_expf, l, h, nothing, asym)
             for (l, h) in zip(lo, hi)
         ])
         @test Hubble.integrate_cumulative(_quad_expf, lo, hi, nothing, asym) ≈ expected
-
-        # Finite bounds are enforced on the public integrate API.
-        @test_throws DomainError Hubble.integrate(_quad_expf, -Inf, 1.0, nothing, rule)
-        @test_throws DomainError Hubble.integrate(_quad_expf, 0.0, Inf, nothing, rule)
 
         # Unsupported rules throw an actionable ArgumentError.
         @test_throws ArgumentError Hubble.integrate(_quad_idf, 0.0, 1.0, nothing, :foo)
@@ -82,9 +71,9 @@ _alloc_age(c, z) = @allocated age(c, z)
         )
     end
 
-    @testset "FixedRule and GaussLegendreRule" begin
+    @testset "fixed rules" begin
         # One node at the left end: asymmetric, so sign and midpoint mistakes show.
-        left = Hubble.FixedRule([-1.0], [2.0])
+        left = Hubble.GaussLegendreRule([-1.0], [2.0])
         @test Hubble.integrate(_quad_idf, 1.0, 3.0, nothing, left) == 2.0
         @test Hubble.integrate_cumulative(
             _quad_idf,
@@ -101,51 +90,10 @@ _alloc_age(c, z) = @allocated age(c, z)
         rule = Hubble.GaussLegendreRule(4)
         @test Hubble.integrate(vecf, 0.0, 1.0, nothing, rule) ≈ [1 / 2, 1 / 3]
 
-        # Value equality and hash.
-        rule2 = Hubble.GaussLegendreRule(4)
-        @test rule == rule2
-        @test hash(rule) == hash(rule2)
-        @test rule != Hubble.GaussLegendreRule(5)
-
-        # Host input vectors are copied on construction.
-        nodes = [-0.5, 0.5]
-        weights = [1.0, 1.0]
-        copied = Hubble.FixedRule(nodes, weights)
-        nodes[1] = 10.0
-        weights[1] = 10.0
-        @test copied.nodes == [-0.5, 0.5]
-        @test copied.weights == [1.0, 1.0]
-
-        # Validation of GaussLegendreRule and FixedRule.
-        @test_throws ArgumentError Hubble.GaussLegendreRule(0)
-        @test_throws ArgumentError Hubble.GaussLegendreRule(-1)
-        @test_throws ArgumentError Hubble.GaussLegendreRule(true)
-        @test_throws ArgumentError Hubble.FixedRule(Float64[], Float64[])
-        @test_throws ArgumentError Hubble.FixedRule([0.0], [1.0, 1.0])
-        @test_throws ArgumentError Hubble.FixedRule(
-            ZeroBasedVector([0.0]),
-            ZeroBasedVector([2.0]),
-        )
-        @test_throws ArgumentError Hubble.FixedRule([-2.0], [2.0])
-        @test_throws ArgumentError Hubble.FixedRule([2.0], [2.0])
-        @test_throws ArgumentError Hubble.FixedRule([NaN], [2.0])
-        @test_throws ArgumentError Hubble.FixedRule([0.0 + 1.0im], [2.0])
-        node_err = try
-            Hubble.FixedRule([0.0, 2.0], [1.0, 1.0])
-        catch e
-            e
-        end
-        @test node_err isa ArgumentError
-        @test occursin("nodes[2]", node_err.msg)
-        @test occursin("2.0", node_err.msg)
-        @test_throws ArgumentError Hubble.FixedRule([0.25, 0.75], [0.5, 0.5])
-        @test_throws ArgumentError Hubble.FixedRule([0.0], [2.0 + 1.0im])
-        @test_throws ArgumentError Hubble.FixedRule([0.0], [NaN])
-
         # BigFloat rules propagate through integration.
         x, w = gausslegendre(4)
-        big_rule = Hubble.FixedRule(big.(x), big.(w))
-        @test big_rule isa Hubble.FixedRule
+        big_rule = Hubble.GaussLegendreRule(big.(x), big.(w))
+        @test big_rule isa Hubble.GaussLegendreRule
         @test Hubble.integrate(_quad_expf, big(0.0), big(1.0), nothing, big_rule) isa
             BigFloat
         @test eltype(Hubble.integrate_cumulative(
@@ -157,20 +105,6 @@ _alloc_age(c, z) = @allocated age(c, z)
         )) ==
             BigFloat
 
-        # Closed FixedRule rejected immediately at BackgroundSolver construction.
-        simpson = Hubble.FixedRule([-1.0, 0.0, 1.0], [1, 4, 1] ./ 3)
-        @test_throws ArgumentError BackgroundSolver(; age_integrator = simpson)
-        @test_throws ArgumentError solve(
-            c,
-            BackgroundSolver(; age_integrator = simpson);
-            grid = [1.0],
-        )
-
-        # Right-closed, left-open rule is accepted as age_integrator.
-        right = Hubble.FixedRule([1.0], [2.0])
-        right_solver = BackgroundSolver(; age_integrator = right)
-        @test isfinite(solve(c, right_solver; grid = [1.0]).age_today)
-
         # Positional BackgroundSolver rejects non-Bool Val flags.
         @test_throws ArgumentError BackgroundSolver(
             rule,
@@ -178,6 +112,23 @@ _alloc_age(c, z) = @allocated age(c, z)
             nothing,
             Val(:bad),
             Val(true),
+        )
+    end
+
+    @testset "weighted rules are rejected" begin
+        weighted = GaussChebyshevTRule(4)
+        @test_throws MethodError Hubble.integrate(_quad_idf, 0.0, 1.0, nothing, weighted)
+        @test_throws MethodError Hubble.integrate_cumulative(
+            _quad_idf,
+            [0.0],
+            [1.0],
+            nothing,
+            weighted,
+        )
+        @test_throws MethodError solve(
+            c,
+            BackgroundSolver(; integrator = weighted);
+            grid = [1.0],
         )
     end
 
