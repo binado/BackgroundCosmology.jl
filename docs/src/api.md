@@ -60,8 +60,12 @@ Hubble.ustrip(::AbstractCosmology)
 
 ## Quadrature
 
-Every integral is a one-dimensional
-[Integrals.jl](https://github.com/SciML/Integrals.jl) problem. The direct functions use fixed
-Gauss–Legendre rules; the `integrator`/`age_integrator` of [`BackgroundSolver`](@ref) accept any
-`SciMLBase.AbstractIntegralAlgorithm`, or an `(algorithm, kwargs::NamedTuple)` tuple. Custom
-schemes are implemented as Integrals.jl algorithms.
+The default rules use Gauss–Legendre quadrature. Loading Integrals.jl also enables its
+algorithms in [`BackgroundSolver`](@ref), optionally paired with solver keywords.
+
+```@docs
+Hubble.FixedRule
+Hubble.GaussLegendreRule
+Hubble.integrate
+Hubble.integrate_cumulative
+```

@@ -31,7 +31,7 @@ function comoving_radial_distance(c::AbstractCosmology, z::Number)
     # u = 1 - s with s = 1/√(1+z′), the variable `age` integrates in. Working in `u` and
     # forming the upper limit with `expm1` keeps full relative accuracy at small `z`.
     u_max = -expm1(-log1p(z) / 2)
-    integral = _integrate(_radial_integrand, zero(u_max), u_max, c, _SCALAR_ALG)
+    integral = integrate(_radial_integrand, zero(u_max), u_max, c, _SCALAR_ALG)
     return hubble_distance(c) * integral
 end
 

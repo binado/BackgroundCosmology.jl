@@ -4,9 +4,7 @@
 CurrentModule = Hubble
 ```
 
-Every integral in Hubble.jl is solved as a one-dimensional
-[Integrals.jl](https://github.com/SciML/Integrals.jl) problem,
-`solve(IntegralProblem(f, domain, p), alg)`.
+Hubble provides fixed quadrature rules and optionally supports [Integrals.jl](https://github.com/SciML/Integrals.jl).
 
 ## Built-in defaults
 
@@ -18,14 +16,20 @@ FastGaussQuadrature.jl) with no adaptive branching:
 - Ages (`age` and `sol.age_today`): 64 nodes in ``\sqrt{a}``
 - Grid intervals in `solve`: 4 nodes per interval
 
-These defaults reach roughly `1e-12` relative accuracy across standard models while
-allowing `ForwardDiff` duals, Mooncake tangents, and [Reactant](reactant.md) tracing to pass
-through without branching. Going through `solve(IntegralProblem(...), alg)` adds only a
-small constant overhead (~160 bytes per call) compared with a hand-rolled loop.
+The direct distance and age rules reach roughly `1e-12` relative accuracy across standard
+models. The accuracy of a grid solution depends on the grid spacing: for flat ΛCDM up to
+`z = 10`, the relative distance error is about `1e-14` at a spacing of 0.1, `1e-9` at 0.5 and
+`4e-7` at 1. Use a finer grid or a higher-order `integrator` for coarse grids. The fixed
+rules allow `ForwardDiff` duals, Mooncake and Enzyme reverse-mode AD, and
+[Reactant](reactant.md) tracing to pass through without branching.
 
 ## Choosing the quadrature algorithm
 
-Pass any `SciMLBase.AbstractIntegralAlgorithm` to [`BackgroundSolver`](@ref) via
+Use `BackgroundSolver(integrator = Hubble.GaussLegendreRule(8))` for eight nodes per interval.
+You can also supply a `Hubble.FixedRule(nodes, weights)` on `[-1, 1]`, with weights summing to 2;
+this is not checked.
+
+After loading Integrals.jl, pass any `SciMLBase.AbstractIntegralAlgorithm` to [`BackgroundSolver`](@ref) via
 `integrator` (used on each grid interval) and `age_integrator` (used once for `age_today`).
 To supply solver keywords such as tolerances, pass an `(algorithm, kwargs::NamedTuple)`
 tuple:
@@ -57,7 +61,9 @@ explicit `reltol` if you need parity with the built-in fixed rules.
 
 Because the age integrand has a removable `0·∞` at its lower endpoint, `age_integrator`
 must be an open rule (such as Gauss–Legendre or Gauss–Kronrod). To plug in your own
-quadrature scheme, implement an `AbstractIntegralAlgorithm` for Integrals.jl.
+quadrature scheme, extend `Hubble.integrate(f, lo, hi, p, rule)` for your rule type. The default
+`Hubble.integrate_cumulative` calls it with a vector-valued integrand. You can also
+specialize `Hubble.integrate_cumulative(f, lo, hi, p, rule)` for arrays of interval bounds.
 
 ## High redshift and the particle horizon
 
@@ -130,7 +136,28 @@ all support Mooncake reverse-mode gradients; the opt-in test suite (`just test-a
 `test/ad`) checks them against ForwardDiff. Forward-mode Mooncake (`DI.AutoMooncakeForward()`)
 works as well.
 
-Two limits apply. Adaptive algorithms such as `QuadGKJL()` do not differentiate under
-Mooncake (it cannot handle the try/catch blocks in `QuadGK.cachedrule`); use the fixed-rule
-defaults, or ForwardDiff if you need an adaptive rule. Enzyme reverse mode currently fails on
-the default path; see [issue #38](https://github.com/binado/Hubble.jl/issues/38).
+Mooncake cannot differentiate through the try/catch blocks in `QuadGK.cachedrule`, so use
+the fixed rules with it. If you need an adaptive rule, differentiate with ForwardDiff.
+
+## Automatic differentiation with Enzyme
+
+The native fixed rules support reverse-mode differentiation with Enzyme.
+
+```julia
+using Hubble, Enzyme
+
+distance(om) = comoving_radial_distance(FlatLCDM(67.0, om), 1.5)
+Enzyme.gradient(Enzyme.Reverse, distance, 0.315)
+```
+
+For grid solutions, construct the grid inside the differentiated function, as a `Vector`
+(for example `collect(range(0, 2; length = 65))`): Enzyme can fail on a range grid. When
+`solve` stores a shared constant grid in the returned solution, Enzyme can raise an activity
+error ([issue #40](https://github.com/binado/Hubble.jl/issues/40)). For a shared grid,
+enable runtime activity checks.
+
+```julia
+const GRID = collect(range(0.0, 2.0; length = 65))
+loss(om) = sum(luminosity_distance(solve(FlatLCDM(67.0, om); grid = GRID)))
+Enzyme.gradient(Enzyme.set_runtime_activity(Enzyme.Reverse), loss, 0.315)
+```

@@ -51,13 +51,13 @@ Prefer Reactant arrays for large grids so that interval integration and the cumu
 compile as array operations. Prefix sums may reassociate floating-point additions, so grid
 results agree to floating-point rounding rather than bit for bit.
 
-## Grid validation caveat
+## Validation caveat
 
-While Reactant traces a `TracedRArray` grid, its element values are unavailable on the
-host, so `HubbleReactantExt` skips `_check_grid` for traced grids. You are
-responsible for passing a nonempty, finite, nonnegative, strictly increasing grid; an
-invalid traced grid produces unspecified results. Host arrays and ranges are still
-validated normally.
+While Reactant traces a `TracedRArray` grid, its element values are unavailable on the host,
+so `HubbleReactantExt` skips the element-wise checks of `_check_grid`. You are responsible
+for passing a nonempty, finite, nonnegative, strictly increasing grid; an invalid traced grid
+produces unspecified results. Host arrays and ranges are still validated. Quadrature rules
+are never checked, traced or not.
 
 ## Scope and limitations
 
@@ -66,7 +66,8 @@ opt-in test suite covers:
 
 - All three dark-energy models (`LCDM`, `WCDM`, `W0WaCDM`), both flat and curved
 - `E`, `hubble_parameter`, distance and volume functions, `age`, and `lookback_time`
-- Grid-only solutions (`solve(c; grid = z)`)
+- Grid-only solutions (`solve(c; grid = z)`), including custom and traced quadrature
+  rules
 
 Outside this tracing guarantee:
 
@@ -74,7 +75,7 @@ Outside this tracing guarantee:
   cover. The inverse branches on runtime values, so do not expect it to trace.
 - Interpolated queries or any redshift off the stored grid (any non-`nothing`
   `interpolator`)
-- Non-default or adaptive Integrals.jl quadrature algorithms
+- Integrals.jl quadrature algorithms (fixed or adaptive)
 - Models where `E² < 0`, which produce `NaN` under Reactant instead of throwing a
   `DomainError`
 

@@ -15,7 +15,7 @@ _age_integrand(s, c) = 2 * inv(s * E(c, inv(s^2) - 1))
 # Age in Gyr with an explicit algorithm, shared by `age` and `solve`.
 function _age(c::AbstractCosmology, z::Number, integrator)
     s_max = sqrt(inv(1 + z))
-    integral = _integrate(_age_integrand, zero(s_max), s_max, c, integrator)
+    integral = integrate(_age_integrand, zero(s_max), s_max, c, integrator)
     return hubble_time(c) * integral
 end
 
@@ -76,7 +76,8 @@ function _invert_age(c, t, age0)
     isfinite(age0) && age0 > 0 ||
         throw(DomainError(
             age0,
-            "age(c, 0) must be finite and positive: check H₀ and the density parameters",
+            "age(c, 0) must be finite and positive: check H₀, the density parameters, " *
+                "and age_integrator",
         ))
     target = age0 - t
     iszero(t) && return zero(target)

@@ -1,13 +1,11 @@
-# Opt-in Mooncake tests through DifferentiationInterface, in their own
+# Opt-in Mooncake and Enzyme tests in their own
 # environment (like `test/reactant`) so the main suite stays light.
-# Every case cross-checks Mooncake against ForwardDiff.
+# Each backend is checked against ForwardDiff.
 #
-# Covered: the default fixed Gauss-Legendre path only. Adaptive
-# integrators such as `QuadGKJL()` are omitted because Mooncake cannot
+# Covered: both Mooncake and Enzyme cover the default fixed Gauss-Legendre path.
+# Adaptive integrators such as `QuadGKJL()` are omitted because Mooncake cannot
 # differentiate `QuadGK.cachedrule` (try/catch is unsupported); they are
-# exercised under ForwardDiff only, at the bottom of this file.
-# Enzyme reverse mode currently fails on this same default path; see
-# https://github.com/binado/Hubble.jl/issues/38
+# exercised under ForwardDiff only, in the `ForwardDiff-only propagation` testset below.
 # Derivative-oracle consistency tests (interpolated vs direct, analytic
 # derivative identities) remain in the main suite.
 
@@ -15,6 +13,7 @@ import DifferentiationInterface as DI
 using Mooncake # activates the DifferentiationInterface extension
 using DataInterpolations: CubicHermiteSpline
 using DynamicQuantities: ustrip
+import Enzyme
 using ForwardDiff
 using Hubble
 using Integrals
@@ -201,14 +200,14 @@ end
 dualf(x, _) = ForwardDiff.Dual(x, 1.0)
 
 @testset "ForwardDiff-only propagation" begin
-    # Dual tags survive _integrate's output, including at z = 0.
+    # Dual tags survive integrate's output, including at z = 0.
     c_w0 = FlatWCDM(67.0, ForwardDiff.Dual(0.315), -0.9)
     @test comoving_radial_distance(c_w0, 0.0) ≈ 0.0
     @test comoving_radial_distance(c_w0, 0.0) isa ForwardDiff.Dual
     @test all(x -> x isa ForwardDiff.Dual, comoving_radial_distance.(c_w0, [0.0, 0.1]))
     c_wa = FlatW0WaCDM(67.0, 0.315, -0.9, ForwardDiff.Dual(0.2))
     @test comoving_radial_distance(c_wa, 0.0) isa ForwardDiff.Dual
-    @test Hubble._integrate(dualf, 0.0, 1.0, nothing, Integrals.GaussLegendre(; n = 3)) isa
+    @test Hubble.integrate(dualf, 0.0, 1.0, nothing, Integrals.GaussLegendre(; n = 3)) isa
         ForwardDiff.Dual
 
     # Through non-default solver algorithms, including adaptive QuadGK.
@@ -238,4 +237,52 @@ dualf(x, _) = ForwardDiff.Dual(x, 1.0)
             @test DI.gradient(θ -> q(solved(θ, alg)), FD, θ0) ≈ g0 rtol = 1.0e-8
         end
     end
+end
+
+const FIXED_SOLVER = BackgroundSolver()
+
+@testset "Enzyme reverse mode with precomputed quadrature" begin
+    # Construct the grid locally so the returned solution owns its grid under Enzyme.
+    for f in (
+            om -> comoving_radial_distance(FlatLCDM(67.0, om), 1.5),
+            om -> age(FlatLCDM(67.0, om), 0.5),
+            z -> luminosity_distance(FlatLCDM(67.0, 0.315), z),
+            om -> sum(luminosity_distance(solve(
+                FlatLCDM(67.0, om),
+                FIXED_SOLVER;
+                grid = collect(range(0.0, 2.0; length = 65)),
+            ))),
+            om -> sum(lookback_time(solve(
+                FlatLCDM(67.0, om),
+                FIXED_SOLVER;
+                grid = collect(range(0.0, 2.0; length = 65)),
+            ))),
+            om -> sum(age(solve(
+                FlatLCDM(67.0, om),
+                FIXED_SOLVER;
+                grid = collect(range(0.0, 2.0; length = 65)),
+            ))),
+            om -> sum(luminosity_distance(solve(
+                FlatLCDM(67.0, om);
+                grid = collect(range(0.0, 2.0; length = 65)),
+            ))),
+        )
+        @test only(Enzyme.gradient(Enzyme.Reverse, f, 0.315)) ≈
+            ForwardDiff.derivative(f, 0.315)
+    end
+
+    # Documented runtime-activity workflow for a shared constant grid.
+    shared_loss(om) = sum(luminosity_distance(solve(FlatLCDM(67.0, om); grid = GRID)))
+    @test only(Enzyme.gradient(
+        Enzyme.set_runtime_activity(Enzyme.Reverse),
+        shared_loss,
+        0.315,
+    )) ≈
+        ForwardDiff.derivative(shared_loss, 0.315)
+
+    # Curved multi-parameter cosmology gradient.
+    curved_loss(θ) = luminosity_distance(W0WaCDM(θ[1], θ[2], θ[3], θ[4], θ[5]), 1.5)
+    θ_curved = [67.0, 0.315, 0.1, -0.9, 0.2]
+    @test only(Enzyme.gradient(Enzyme.Reverse, curved_loss, θ_curved)) ≈
+        ForwardDiff.gradient(curved_loss, θ_curved)
 end

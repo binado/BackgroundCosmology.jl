@@ -67,7 +67,7 @@ and Reactant compilation.
 - Units: a [DynamicQuantities.jl](https://github.com/SymbolicML/DynamicQuantities.jl) `H₀`, such as `67.7us"km/s/Constants.Mpc"`, gives quantity results
 - Fixed-order Gauss–Legendre quadrature by default for ForwardDiff compatibility
 - CommonSolve grid tabulation with optional DataInterpolations.jl interpolation
-- Configurable Integrals.jl quadrature algorithms
+- Optional Integrals.jl support for custom and adaptive quadrature
 - Optional Reactant.jl compilation for scalar and grid-only queries
 
 ## Development
