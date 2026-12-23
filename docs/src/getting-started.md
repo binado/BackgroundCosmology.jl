@@ -10,6 +10,7 @@ On Julia 1.12 or later, install directly from GitHub:
 
 ```julia
 using Pkg
+Pkg.add(url = "https://github.com/binado/AbstractQuadratureRules.jl")  # not yet registered
 Pkg.add(url = "https://github.com/binado/Hubble.jl")
 ```
 

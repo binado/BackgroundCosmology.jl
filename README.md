@@ -11,6 +11,7 @@ by default (`H₀` in km/s/Mpc, distances in Mpc, times in Gyr).
 
 ```julia
 using Pkg
+Pkg.add(url = "https://github.com/binado/AbstractQuadratureRules.jl")  # not yet registered
 Pkg.add(url = "https://github.com/binado/Hubble.jl")
 ```
 
